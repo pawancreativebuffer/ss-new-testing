@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-canvas-accent: var(--canvas-accent);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  /* Poppins — geometric display face for headings/KPIs (reference design). */
+  --font-heading: var(--font-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-placeholder: var(--placeholder);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Brand soft + structural (redesign) */
+  --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-foreground: var(--primary-muted-foreground);
+  --color-border-strong: var(--border-strong);
+
+  /* Semantic status — single source of truth (redesign) */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-foreground: var(--neutral-foreground);
+  --color-neutral-soft: var(--neutral-soft);
+
+  /* Elevation (redesign) — distinct names so they don't shadow Tailwind's built-ins */
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
+
+  /* Radius scale — crisp, lightly rounded corners (tighter enterprise look). */
+  --radius-sm: calc(var(--radius) - 0.25rem); /* 4px */
+  --radius-md: calc(var(--radius) - 0.125rem); /* 6px */
+  --radius-lg: var(--radius); /* 8px */
+  --radius-xl: calc(var(--radius) + 0.125rem); /* 10px */
+  --radius-2xl: calc(var(--radius) + 0.25rem); /* 12px */
+  --radius-3xl: calc(var(--radius) + 0.375rem); /* 14px */
+  --radius-4xl: calc(var(--radius) + 0.75rem); /* 20px */
+
+  /*
+   * The shapes, named for what they are — the phone app's own scale
+   * (`ss_mobile/src/theme/radii.ts`), to the pixel.
+   *
+   * A radius is read relative to the thing it is on: 10px on a 36px chip is a
+   * capsule, the same 10px on a 350px card is barely a corner. So a chip is 8,
+   * a control is 10, and a card's corner grows with the card. Nothing in the
+   * product is `rounded-full` except an avatar and a status dot.
+   */
+  /*
+   * One corner for everything you can click — 6px.
+   *
+   * A chip used to be 8 and a control 10: the filters, the search box and the
+   * buttons above a table rounded one way while the sidebar's rows, the tabs
+   * and the small action squares rounded another. Both are 6 now, which is the
+   * corner the section tabs carry — soft enough not to be a box, tight enough
+   * that a 40px control does not read as a pill.
+   */
+  --radius-chip: 6px; /* chips, tab pills, icon tiles (32–40px) */
+  --radius-control: 6px; /* 44–50px inputs and buttons */
+  --radius-card-sm: 14px; /* small tiles — the metric grid */
+  --radius-card: 17px; /* half-width and medium cards */
+  --radius-card-lg: 20px; /* full-width cards */
+}
+
+/*
+ * Super School — modern enterprise light theme (see UI_REDESIGN_PLAN.md).
+ * Premium SaaS aesthetic: white canvas, subtle neutral-gray (zinc) surfaces,
+ * a single RED brand accent for actions / highlights / active states.
+ * Light theme only. Crisp 8px geometry, hairline borders, soft shadows,
+ * fully tokenized status colors.
+ */
+/*
+ * One palette for the whole product.
+ *
+ * These are the phone app's colours, to the hex (`ss_mobile/src/theme/colors.ts`):
+ * the coral the app has always used, its cream canvas, its ink and its soft
+ * status tints. The portal used to run on a terracotta of its own, so the two
+ * halves of the same school looked like two different products — and a screen
+ * built from one was impossible to check against the other.
+ */
+:root {
+  --background: #ffffff; /* white canvas */
+  --foreground: #2b2b2b; /* app ink — headings and numbers */
+  --card: #ffffff;
+  --card-foreground: #3a3a3a;
+
+  /* The page behind the cards — barely grey, so white cards still read as
+     white and the screen does not look dusty. */
+  --canvas: #fafafa;
+  --canvas-accent: #fef3c7; /* amber tint — warm badges / highlights */
+  --popover: #ffffff;
+  --popover-foreground: #3a3a3a;
+
+  /* Brand — the app's coral. Rule 5: never a harsh pure red. */
+  --primary: #ff4757;
+  --primary-foreground: #ffffff;
+  --primary-muted: #ffe8e9; /* coral tint — active nav / selected rows */
+  --primary-muted-foreground: #d92b3b; /* deep coral — readable on the tint */
+
+  --secondary: #f3f4f6; /* the app's subtle surface */
+  --secondary-foreground: #3a3a3a;
+  --muted: #f3f4f6;
+  --muted-foreground: #383838; /* labels and captions — dark enough to read at 11–12px */
+  --placeholder: #9a9a9a; /* the hint inside an empty field — never the answer */
+  --accent: #f3f4f6;
+  --accent-foreground: #3a3a3a;
+  --destructive: #ff4757; /* the same coral: one red in the product */
+  --border: #ececec; /* the app's hairline */
+  --border-strong: #dcdad6; /* table underline, focused input */
+  --input: #ececec;
+  /*
+   * The focus ring is a hint, not an alarm.
+   *
+   * It was the brand red, so every input, every button and the account chip in
+   * the header lit up in alarm-red the moment it was clicked — the same colour
+   * the product uses for "delete". Grey says "you are here" without saying
+   * anything else.
+   */
+  --ring: #b9b7b4;
+
+  /* Status — the app's accent inks and their tints, unchanged. */
+  --success: #10b981;
+  --success-foreground: #059669;
+  --success-soft: #d1fae5;
+  --danger: #ff4757;
+  --danger-foreground: #d92b3b;
+  --danger-soft: #ffe8e9;
+  --info: #3b82f6;
+  --info-foreground: #2563eb;
+  --info-soft: #dbeafe;
+  --warning: #d97706;
+  --warning-foreground: #b45309;
+  --warning-soft: #fef3c7;
+  --neutral: #7c7c7c;
+  --neutral-foreground: #52525b;
+  --neutral-soft: #f3f4f6;
+
+  /* Charts: the same two the app's attendance card uses, then its other accents. */
+  --chart-1: #10b981; /* green   — present */
+  --chart-2: #ff4757; /* coral   — absent */
+  --chart-3: #3b82f6; /* blue    — info */
+  --chart-4: #d97706; /* amber   — third series */
+  --chart-5: #9333ea; /* violet  — extra category */
+
+  /* Geometry + elevation — the app's 10px controls and soft warm shadow. */
+  --radius: 0.625rem; /* 10px — CLAUDE.md Rule 5 */
+  --elevation-card:
+    0 1px 2px 0 rgb(28 25 23 / 0.04), 0 6px 16px -6px rgb(28 25 23 / 0.08);
+  --elevation-pop:
+    0 12px 32px -8px rgb(28 25 23 / 0.14), 0 3px 8px -3px rgb(28 25 23 / 0.08);
+
+  /* Sidebar — white surface against the warm content canvas. */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3a3a3a; /* app ink */
+  --sidebar-primary: #ff4757;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffe8e9; /* coral tint — the active section */
+  --sidebar-accent-foreground: #d92b3b; /* deep coral */
+  --sidebar-border: #ececec;
+  --sidebar-ring: #b9b7b4;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  /*
+   * Small text carries its own weight.
+   *
+   * Anything at 14px or below — a caption, a table cell, a field's label — is
+   * read at a glance and at 400 it greys out on a bright screen. 500 is the
+   * floor; a `font-bold` or `font-semibold` on the element still wins, because
+   * utilities are layered after this.
+   */
+  .text-xs,
+  .text-sm,
+  .text-\[12px\],
+  .text-\[14px\] {
+    font-weight: 500;
+  }
+
+  /*
+   * A placeholder is a hint, not an answer.
+   *
+   * The muted ink went dark enough to read captions at 12px, which left every
+   * empty field looking filled in. Placeholders keep the old grey.
+   */
+  ::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+
+  /* Hide scrollbars everywhere while keeping scroll functionality. */
+  * {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE / legacy Edge */
+  }
+  *::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none; /* Chrome / Safari / Edge */
+  }
+}
+
+/* Keep an element scrollable while hiding its scrollbar (sidebar + content scroll regions). */
+@utility scrollbar-hide {
+  -ms-overflow-style: none; /* IE / legacy Edge */
+  scrollbar-width: none; /* Firefox */
+  &::-webkit-scrollbar {
+    display: none; /* Chrome / Safari / Edge */
+  }
+}
+
+/* Very thin scrollbar for inner scroll regions (dashboard lists/tables) — overrides the
+   global scrollbar-hide so long cards scroll internally instead of growing the page. */
+@utility scrollbar-thin {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: var(--border-strong) transparent;
+  &::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+    display: block;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+}

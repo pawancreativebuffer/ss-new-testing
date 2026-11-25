@@ -1,0 +1,115 @@
+import { ROLE } from "@/config/constants";
+import { authorizeSchoolApi } from "@/server/auth/api-guard";
+import { canReadKid } from "@/server/auth/kid-access";
+import {
+  apiHandler,
+  jsonError,
+  jsonOk,
+  readBodyWithUpload,
+} from "@/server/http";
+import { can } from "@/server/rbac/access";
+import { studentFormSchema } from "@/features/students/schemas";
+import { careSave } from "@/features/students/services/care-access";
+import {
+  admissionNumberInUse,
+  updateStudent,
+} from "@/features/students/services/students.service";
+
+/**
+ * POST /api/students/update/:id — update a student (mirrors legacy `update`).
+ *
+ * Two readings of the same call. The office edits the record: name, admission
+ * details, the family, the room. A teacher may keep the child's medications and
+ * physicians current — the day's care — and nothing else; the rest of their
+ * payload is dropped server-side rather than trusted, so the one endpoint
+ * cannot be used to rewrite a record or a family from the roster.
+ *
+ * A written role reads the same way: Admin on Students edits the record, Write
+ * on Medications & physicians keeps the care lists, and nothing less passes.
+ */
+export const POST = apiHandler(
+  async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
+    const auth = await authorizeSchoolApi(request, { module: null });
+    if (auth.response) return auth.response;
+    let scope: "care-lists" | "full" =
+      auth.user.role === ROLE.TEACHER ? "care-lists" : "full";
+    if (auth.user.role === ROLE.CUSTOM) {
+      if (await can(auth.user, "students", "admin")) scope = "full";
+      else if (await can(auth.user, "student_health", "write"))
+        scope = "care-lists";
+      else
+        return jsonError(
+          "Your role does not allow this. Ask the office if you need it.",
+          403,
+        );
+    }
+
+    const { id } = await params;
+    const kidId = Number(id);
+    if (!Number.isInteger(kidId))
+      return jsonError(
+        "We could not open that. Please go back to the list and try again.",
+        400,
+      );
+
+    /* A teacher's reach is the children on their own roster; the office's is the
+     whole school — the same rule every other endpoint about a child applies. */
+    if (
+      !(await canReadKid(
+        auth.user,
+        kidId,
+        scope === "full" ? "students" : "student_health",
+      ))
+    )
+      return jsonError(
+        "This student's records are open to their family and their own teachers only.",
+        403,
+      );
+
+    const read = await readBodyWithUpload(request, "image");
+    if (!read) return jsonError("Please check the details and try again.", 400);
+
+    const parsed = studentFormSchema.safeParse(read.body);
+    if (!parsed.success) {
+      return jsonError(
+        "Please check the details and try again.",
+        422,
+        parsed.error.flatten().fieldErrors as Record<string, string[]>,
+      );
+    }
+
+    /**
+     * The Matrix Score is unique (legacy: "Matrix Score is already
+     * registered."). The web form checks it in its server action; without the
+     * same check here the API was the one door that let a duplicate through.
+     * This student's own score is excluded, or saving without changing it would
+     * report a clash with itself.
+     */
+    const matrix = parsed.data.admission_number?.trim();
+    if (matrix && (await admissionNumberInUse(matrix, kidId))) {
+      return jsonError(
+        "That Matrix Score is already used by another student. Please check the number.",
+        422,
+        {
+          admission_number: [
+            "That Matrix Score is already used by another student. Please check the number.",
+          ],
+        },
+      );
+    }
+
+    const updated = await updateStudent(
+      kidId,
+      await careSave(auth.user, parsed.data),
+      auth.user.id,
+      scope === "full" ? read.file : null,
+      scope,
+    );
+    if (!updated)
+      return jsonError(
+        "We could not find that student. It may have been removed.",
+        404,
+      );
+    return jsonOk({ id: kidId }, "Student updated successfully");
+  },
+);

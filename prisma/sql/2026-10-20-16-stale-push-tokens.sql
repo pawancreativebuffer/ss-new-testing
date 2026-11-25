@@ -1,0 +1,29 @@
+-- HELD BACK while the Laravel app still runs on this database.
+--
+-- Laravel saves a token with `updateOrCreate`, which leaves `updated_at` alone
+-- when nothing changed, so a phone using the old app every day can still carry
+-- a row older than sixty days. Deleting those would stop its notifications.
+-- The statement is kept below, commented out, and runs nothing; the runner
+-- records the file as done. Put it in a new file once Laravel is retired.
+--
+-- Devices that stopped listening, still being written to.
+--
+-- A phone registers its push token every time the app opens while somebody is
+-- signed in, so a device in use keeps its row fresh. Nothing ever removed the
+-- rows it left behind: a reinstall, a new TestFlight build, or a token Firebase
+-- rotated each arrive as a brand-new registration, and the server has no way to
+-- tell they came from a phone it already knew. The old token keeps accepting
+-- deliveries for a long while afterwards, so one teacher collected four of them
+-- and every notification about a child arrived four times.
+--
+-- The code now writes only to devices seen in the last sixty days, and the app
+-- releases the token it replaces. These are the ones already on file. Sixty
+-- days is how long a signed-in session lasts at the outside, so a row older
+-- than that cannot belong to a device anybody is still using.
+--
+-- Hard delete, not a soft one: `user_fcm_tokens` has no `deleted_at` and a
+-- device token is not a record of anything — it is an address that has stopped
+-- working.
+-- DELETE FROM `user_fcm_tokens`
+--  WHERE `updated_at` IS NOT NULL
+--    AND `updated_at` < (NOW() - INTERVAL 60 DAY);

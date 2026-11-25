@@ -1,0 +1,1734 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model activity_logs {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?  @db.UnsignedBigInt
+  model      String?  @db.VarChar(255)
+  model_id   BigInt?  @db.UnsignedBigInt
+  action     String   @db.VarChar(255)
+  changes    String?  @db.LongText
+  created_at DateTime @default(now()) @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_events {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     BigInt?
+  title       String?   @db.Text
+  description String?   @db.Text
+  date        DateTime? @db.Date
+  from_time   String?   @db.VarChar(255)
+  to_time     String?   @db.VarChar(255)
+  status      Int       @default(0)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model app_versions {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  platform     String    @db.VarChar(255)
+  version      String    @db.VarChar(255)
+  min_version  String?   @db.VarChar(255)
+  force_update Boolean   @default(false)
+  is_active    Boolean   @default(true)
+  created_at   DateTime? @default(now()) @db.Timestamp(0)
+  updated_at   DateTime? @default(now()) @db.Timestamp(0)
+  deleted_by   BigInt?   @db.UnsignedBigInt
+  deleted_at   DateTime? @db.Timestamp(0)
+}
+
+model attendance_logs {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt    @db.UnsignedBigInt
+  qr_timestamp   String    @db.VarChar(255)
+  latitude       Decimal?  @db.Decimal(10, 8)
+  longitude      Decimal?  @db.Decimal(11, 8)
+  accuracy       Float?
+  distance       Float?
+  status         String    @db.VarChar(255)
+  failure_reason String?   @db.Text
+  ip_address     String?   @db.VarChar(255)
+  user_agent     String?   @db.VarChar(255)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  users          users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "attendance_logs_user_id_foreign")
+
+  @@unique([user_id, qr_timestamp], map: "user_qr_unique")
+}
+
+model attendance_overdues {
+  id                 BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  teacher_id         BigInt    @db.UnsignedBigInt
+  email_trigger_date DateTime  @db.Date
+  created_at         DateTime? @db.Timestamp(0)
+  updated_at         DateTime? @db.Timestamp(0)
+
+  @@index([teacher_id, email_trigger_date], map: "attendance_overdues_teacher_id_email_trigger_date_index")
+  @@index([teacher_id], map: "attendance_overdues_teacher_id_index")
+}
+
+model attendance_quetions_answers {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id        BigInt?
+  user_id       BigInt?
+  attendance_id BigInt?
+  date          DateTime? @db.Date
+  question      String?   @db.Text
+  answers       String?   @db.Text
+  status        Int       @default(1)
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  deleted_at    DateTime? @db.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model attendances {
+  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  shift_id            BigInt?   @db.UnsignedBigInt
+  kid_id              BigInt?
+  teacher_id          Int?
+  user_id             BigInt?
+  date                DateTime  @db.Date
+  status              Int?
+  intime              String?   @db.VarChar(255)
+  outtime             String?   @db.VarChar(255)
+  totaltime           String?   @db.VarChar(255)
+  qrcode              String?   @db.VarChar(255)
+  type                Int?
+  longitude           String?   @db.VarChar(255)
+  latitude            String?   @db.VarChar(255)
+  in_file_name        String?   @db.VarChar(255)
+  /** The press that opened this session — see `2026-09-15-12`. */
+  in_request_id       String?   @db.VarChar(64)
+  sign_url            String?   @db.VarChar(255)
+  out_file_name       String?   @db.VarChar(255)
+  /** And the press that closed it. */
+  out_request_id      String?   @db.VarChar(64)
+  created_at          DateTime? @db.Timestamp(0)
+  updated_at          DateTime? @db.Timestamp(0)
+  deleted_at          DateTime? @db.Timestamp(0)
+  updated_column_name String?   @db.VarChar(255)
+  leaveType           String?   @db.VarChar(255)
+  remarks             String?   @db.Text
+  deleted_by          Int?
+  droped_by_name      String?   @db.VarChar(255)
+  picked_by_name      String?   @db.VarChar(255)
+  absent_date         DateTime? @db.Date
+  absent_time         DateTime? @db.Time(0)
+  absent_note         String?   @db.Text
+  created_by          BigInt?   @db.UnsignedBigInt
+  updated_by          BigInt?   @db.UnsignedBigInt
+
+  @@index([date], map: "idx_attendances_date")
+  @@index([kid_id], map: "idx_attendances_kid")
+  @@index([kid_id, date], map: "idx_attendances_kid_date")
+  @@index([shift_id], map: "idx_attendances_shift")
+  @@index([teacher_id], map: "idx_attendances_teacher")
+  @@index([in_request_id], map: "attendances_in_request_index")
+  @@index([out_request_id], map: "attendances_out_request_index")
+}
+
+model auth_logs {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?  @db.UnsignedBigInt
+  action     String   @db.VarChar(255)
+  ip_address String?  @db.VarChar(255)
+  user_agent String?  @db.Text
+  payload    String?  @db.LongText
+  created_at DateTime @default(now()) @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model calendars {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?
+  data       String?   @db.Text
+  status     Int       @default(1)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model camp_registrations {
+  id                      BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id                  BigInt?
+  student_name            String?   @db.VarChar(255)
+  student_dob             DateTime? @db.Date
+  school_name             String?   @db.VarChar(255)
+  tshirt                  Int?
+  address                 String?   @db.Text
+  parent_name             String?   @db.VarChar(255)
+  phone                   String?   @db.VarChar(255)
+  email                   String?   @db.VarChar(255)
+  best_way_to_contact     String?   @db.VarChar(255)
+  emergency_contact_name1 String?   @db.VarChar(255)
+  emergency_relationship1 String?   @db.VarChar(255)
+  emergency_phone1        String?   @db.VarChar(255)
+  emergency_contact_name2 String?   @db.VarChar(255)
+  emergency_relationship2 String?   @db.VarChar(255)
+  emergency_phone2        String?   @db.VarChar(255)
+  safety_info             String?   @db.Text
+  medical_conditions      String?   @db.Text
+  regular_medications     String?   @db.Text
+  behavioral_or_emotional String?   @db.Text
+  sensory_aversions       String?   @db.Text
+  child_reinforcers       String?   @db.Text
+  special_diet            String?   @db.Text
+  goals_description       String?   @db.Text
+  about_super_student     String?   @db.Text
+  sunscreen               String?   @db.Text
+  photograph_release      Int?
+  important_name          String?   @db.VarChar(255)
+  important_date          DateTime? @db.Date
+  type                    Int?
+  status                  Int       @default(1)
+  payment_status          String    @default("Un-Paid") @db.VarChar(255)
+  amount                  Float?
+  stripe_charge_id        String?   @db.VarChar(255)
+  all_detail              String?   @db.Text
+  goal_1                  String?   @db.VarChar(255)
+  goal_2                  String?   @db.VarChar(255)
+  goal_3                  String?   @db.VarChar(255)
+  goal_4                  String?   @db.VarChar(255)
+  merchant_id             String?   @db.VarChar(255)
+  order_id                String?   @db.VarChar(255)
+  created_at              DateTime? @db.Timestamp(0)
+  updated_at              DateTime? @db.Timestamp(0)
+  deleted_at              DateTime? @db.DateTime(0)
+}
+
+model camp_registrations_sessions {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  camp_registrations_id BigInt?
+  sessions              BigInt?
+  created_at            DateTime? @db.Timestamp(0)
+  updated_at            DateTime? @db.Timestamp(0)
+  deleted_at            DateTime? @db.DateTime(0)
+}
+
+model candidates {
+  id                       Int       @id @default(autoincrement()) @db.UnsignedInt
+  name                     String?   @db.VarChar(255)
+  email                    String?   @db.VarChar(255)
+  phone                    String?   @db.VarChar(255)
+  position                 String?   @db.VarChar(255)
+  job_id                   Int?
+  tell_us_about_experience String?   @db.Text
+  status                   Int       @default(1)
+  resume                   String?   @db.VarChar(255)
+  created_at               DateTime? @db.Timestamp(0)
+  updated_at               DateTime? @db.Timestamp(0)
+  deleted_at               DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model conversation_group {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  group_uuid String?   @db.VarChar(255)
+  kid_id     BigInt?
+  teacher_id BigInt?   @db.UnsignedBigInt
+  group_type Int
+  created_by BigInt
+  deleted_at DateTime? @db.DateTime(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+model conversations {
+  id              Int       @id @default(autoincrement()) @db.UnsignedInt
+  group_id        BigInt
+  admin_id        BigInt?
+  parent_id       BigInt?
+  teacher_id      BigInt?
+  conversation_id String?   @db.VarChar(255)
+  deleted_at      DateTime? @db.DateTime(0)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+}
+
+model custom_calendar_events {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  label       String    @db.VarChar(255)
+  color       String    @db.VarChar(20)
+  type        String    @db.VarChar(255)
+  deleted_by  Int?
+  deleted_at  DateTime? @db.DateTime(0)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  archived_at DateTime? @db.Timestamp(0)
+
+  @@index([label], map: "idx_custom_calendar_events_label")
+  @@index([type], map: "idx_custom_calendar_events_type")
+}
+
+model document_users {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  send_user_id BigInt?
+  /// Which child this copy is about — null on every row written before the
+  /// column existed, and on anything sent to staff rather than a family.
+  kid_id       BigInt?
+  document_id  BigInt?
+  deleted_at   DateTime? @db.DateTime(0)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model documents {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id         Int?
+  assign_to       BigInt?
+  send_to         BigInt?
+  attachment      String?   @db.VarChar(255)
+  attachment_size String?   @db.VarChar(255)
+  type            Int?
+  status          Int       @default(0)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model donations {
+  id                             Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id                        BigInt?
+  event_id                       Int?
+  amount                         Float?
+  donate_type                    String?   @db.VarChar(255)
+  dedicatees_name                String?   @db.VarChar(255)
+  recipient_email                String?   @db.VarChar(255)
+  donation_status                String?   @db.VarChar(255)
+  payment_type                   String?   @db.VarChar(255)
+  status                         Int       @default(1)
+  created_at                     DateTime? @db.Timestamp(0)
+  updated_at                     DateTime? @db.Timestamp(0)
+  deleted_by                     BigInt?   @db.UnsignedBigInt
+  dedicatees_email               String?   @db.VarChar(255)
+  receipt_url                    String?   @db.Text
+  stripe_charge_id               String?   @db.Text
+  transection_id                 String?   @db.Text
+  type                           Int       @default(0)
+  all_detail                     String?   @db.Text
+  transection_from               String    @default("Form") @db.VarChar(255)
+  gross_amount                   Float?
+  covered_transaction_fee_amount Float?
+  original__amount               Float?    @map("original _amount")
+  transaction_fee__amount        Float?    @map("transaction_fee _amount")
+  deleted_at                     DateTime? @db.Timestamp(0)
+}
+
+model email_logs {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  recipient     String?   @db.VarChar(255)
+  subject       String?   @db.VarChar(255)
+  content       String?   @db.LongText
+  status        String?   @db.VarChar(255)
+  error_message String?   @db.Text
+  type          String?   @db.VarChar(255)
+  reference_id  BigInt?   @db.UnsignedBigInt
+  user_id       BigInt?   @db.UnsignedBigInt
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model events {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name              String?   @db.VarChar(255)
+  status            Int       @default(1)
+  slug              String?   @db.VarChar(200)
+  date              DateTime? @db.Date
+  time              String?   @db.VarChar(200)
+  start_time        String?   @db.VarChar(255)
+  end_time          String?   @db.VarChar(255)
+  address           String?   @db.VarChar(255)
+  city              String?   @db.VarChar(255)
+  state             String?   @db.VarChar(255)
+  country           String?   @db.VarChar(255)
+  zip_code          Int?
+  goal_total_amount BigInt?
+  main_heading      String?   @db.VarChar(255)
+  sub_heading       String?   @db.VarChar(255)
+  background_image  String?   @db.VarChar(255)
+  banner_image      String?   @db.VarChar(255)
+  banner_image2     String?   @db.VarChar(255)
+  donation_image    String?   @db.VarChar(255)
+  donation_text     String?   @db.Text
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+}
+
+model failed_jobs {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  uuid       String   @unique(map: "failed_jobs_uuid_unique") @db.VarChar(255)
+  connection String   @db.Text
+  queue      String   @db.Text
+  payload    String   @db.LongText
+  exception  String   @db.LongText
+  failed_at  DateTime @default(now()) @db.Timestamp(0)
+}
+
+model failed_notifications {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt?
+  receiver_user_id Int?
+  title            String?   @db.VarChar(255)
+  body             String?   @db.Text
+  token            String?   @db.VarChar(255)
+  data             String?   @db.LongText
+  error_message    String?   @db.Text
+  student_id       Int?
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model fundraising_order_items {
+  id                   Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id              BigInt
+  event_id             Int?
+  fundraising_order_id BigInt
+  price                Float?
+  totalAmount          Float?
+  quantity             Int?
+  sponsorship_id       BigInt?
+  ticket_id            BigInt?
+  ticket_code          String?   @db.VarChar(255)
+  bar_code             Int?
+  order_type           String?   @db.VarChar(255)
+  sold_as              String?   @db.VarChar(255)
+  ticket_verified      String    @default("Un-Verified") @db.VarChar(200)
+  created_at           DateTime? @db.Timestamp(0)
+  updated_at           DateTime? @db.Timestamp(0)
+  deleted_by           BigInt?   @db.UnsignedBigInt
+  deleted_at           DateTime? @db.Timestamp(0)
+}
+
+model fundraising_orders {
+  id               Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id          BigInt
+  event_id         Int?
+  totalAmount      Float?
+  transection_id   String?   @db.Text
+  stripe_charge_id String?   @db.Text
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_by       BigInt?   @db.UnsignedBigInt
+  deleted_at       DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model gift_cards {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  name        String    @db.VarChar(255)
+  type        String?   @db.VarChar(255)
+  variety     String    @db.VarChar(150)
+  status      Int?      @default(1)
+  image       String?   @db.VarChar(150)
+  price       Float?
+  discount    Float?
+  description String?   @db.LongText
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model global_error_logs {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     BigInt?  @db.UnsignedBigInt
+  url         String?  @db.VarChar(255)
+  method      String?  @db.VarChar(255)
+  message     String?  @db.Text
+  exception   String?  @db.Text
+  stack_trace String?  @db.LongText
+  payload     String?  @db.LongText
+  response    String?  @db.LongText
+  info        String?  @db.LongText
+  status_code Int?
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model group_member {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  group_id   BigInt
+  user_id    BigInt?
+  role       BigInt?
+  type       Int       @default(0)
+  deleted_at DateTime? @db.DateTime(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+model incident_students {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  incident_id BigInt
+  student_id  BigInt
+  deleted_at  DateTime? @db.DateTime(0)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model incidents {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  teacher_id             BigInt
+  nature_of_injury       String    @db.VarChar(255)
+  first_aid_administered String?   @db.VarChar(255)
+  parent_notified        String?   @db.VarChar(255)
+  incident_date          DateTime? @db.Date
+  incident_time          DateTime? @db.Time(0)
+  note                   String?   @db.LongText
+  staff_only             Boolean   @default(false)
+  incident_pic           String?   @db.VarChar(255)
+  sign_url               String?   @db.VarChar(255)
+  admin_sign_file        String?   @db.VarChar(255)
+  parent_sign_file       String?   @db.VarChar(255)
+  teacher_sign_file      String?   @db.VarChar(255)
+  status                 Int?      @default(0)
+  rejection_reason       String?   @db.VarChar(255)
+  created_by             BigInt
+  deleted_at             DateTime? @db.DateTime(0)
+  created_at             DateTime? @db.Timestamp(0)
+  updated_at             DateTime? @db.Timestamp(0)
+  deleted_by             BigInt?   @db.UnsignedBigInt
+  updated_by             BigInt?   @db.UnsignedBigInt
+}
+
+model jobs {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  title       String?   @db.Text
+  location    String?   @db.VarChar(255)
+  contract    String?   @db.VarChar(255)
+  description String?   @db.Text
+  status      Int       @default(1)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model kid_medication_logs {
+  id                       BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId                   Int?
+  kid_id                   Int?
+  medication_id            Int?
+  time                     String?   @db.Text
+  date                     DateTime? @db.Date
+  description              String?   @db.VarChar(255)
+  status                   Int       @default(0)
+  added_by                 Int?
+  modified_by              Int?
+  deleted_by               Int?
+  deleted_at               DateTime? @db.DateTime(0)
+  created_at               DateTime? @db.Timestamp(0)
+  updated_at               DateTime? @db.Timestamp(0)
+  medication_name          String?   @db.VarChar(255)
+  medication_time          String?   @db.VarChar(255)
+  dosage                   String?   @db.VarChar(255)
+  administer               String?   @db.VarChar(255)
+  medication_log_timestamp String?   @db.VarChar(255)
+  created_by               BigInt?   @db.UnsignedBigInt
+  updated_by               BigInt?   @db.UnsignedBigInt
+}
+
+model kid_medications {
+  id                   BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId               Int?
+  kid_id               Int?
+  medication_given_by  BigInt?
+  name                 String?   @db.Text
+  type                 String?   @db.VarChar(255)
+  dosage               String?   @db.VarChar(255)
+  route                String?   @db.VarChar(255)
+  time                 String?   @db.VarChar(255)
+  administer           String?   @db.VarChar(255)
+  status               Int       @default(1)
+  added_by             Int?
+  modified_by          Int?
+  deleted_by           Int?
+  deleted_at           DateTime? @db.DateTime(0)
+  created_at           DateTime? @db.Timestamp(0)
+  updated_at           DateTime? @db.Timestamp(0)
+  special_instructions String?   @db.Text
+  created_by           BigInt?   @db.UnsignedBigInt
+  updated_by           BigInt?   @db.UnsignedBigInt
+}
+
+model kid_parents {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id          BigInt    @db.UnsignedBigInt
+  parent_user_id  BigInt    @db.UnsignedBigInt
+  relationship    String?   @db.VarChar(255)
+  is_primary      Int       @default(0) @db.TinyInt
+  parent_priority Int?
+  address         String?   @db.VarChar(255)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+  kids            kids      @relation(fields: [kid_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "kid_parents_kid_id_foreign")
+  users           users     @relation(fields: [parent_user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "kid_parents_parent_user_id_foreign")
+
+  @@index([kid_id], map: "kid_parents_kid_id_index")
+  @@index([parent_user_id], map: "kid_parents_parent_user_id_index")
+}
+
+model kid_physicians {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId      Int?
+  kid_id      Int?
+  name        String?   @db.Text
+  type        String?   @db.VarChar(255)
+  email       String?   @db.VarChar(255)
+  phone       String?   @db.VarChar(255)
+  status      Int       @default(1)
+  added_by    Int?
+  modified_by Int?
+  deleted_by  Int?
+  deleted_at  DateTime? @db.DateTime(0)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+}
+
+model kid_second_parents {
+  id              Int       @id @default(autoincrement()) @db.UnsignedInt
+  kid_id          BigInt?
+  user_id         BigInt?
+  name            String?   @db.VarChar(255)
+  relationship    String?   @db.VarChar(255)
+  phone_number    String?   @db.VarChar(255)
+  address         String?   @db.VarChar(255)
+  email           String?   @db.VarChar(255)
+  status          Int       @default(1)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+  parent_priority Int?
+  is_primary      Boolean   @default(false)
+}
+
+model kid_task {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id     Int
+  task_id    Int
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model kids {
+  id                    BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id               String?       @db.VarChar(255)
+  name                  String?       @db.VarChar(255)
+  admission_number      String?       @db.VarChar(255)
+  dob                   DateTime?     @db.Date
+  gender                String?       @db.VarChar(255)
+  place_of_birth        String?       @db.VarChar(255)
+  address               String?       @db.VarChar(255)
+  street                String?       @db.VarChar(255)
+  city                  String?       @db.VarChar(255)
+  country               String?       @db.VarChar(255)
+  state                 String?       @db.VarChar(255)
+  postcode              String?       @db.VarChar(255)
+  status                Int?          @default(1)
+  disease               String?       @db.VarChar(255)
+  joining_date          DateTime?     @db.Date
+  /// ISO weekdays the student attends ("1,2,3,4"); NULL is every weekday.
+  attend_days           String?       @db.VarChar(20)
+  guardian_name         String?       @db.VarChar(255)
+  guardian_relationship String?       @db.VarChar(255)
+  guardian_phone_number String?       @db.VarChar(150)
+  guardian_address      String?       @db.VarChar(255)
+  guardian_email        String?       @db.VarChar(255)
+  em_parent_name        String?       @db.VarChar(255)
+  em_relationship       String?       @db.VarChar(255)
+  em_phone_number       String?       @db.VarChar(150)
+  em_email              String?       @db.VarChar(255)
+  age                   Int?
+  image                 String?       @db.VarChar(150)
+  assigned_teacher      Int?
+  form_status           String        @default("0") @db.VarChar(255)
+  created_at            DateTime?     @db.Timestamp(0)
+  updated_at            DateTime?     @db.Timestamp(0)
+  grade                 String?       @db.VarChar(255)
+  education_mode        String?       @db.VarChar(255)
+  allergies             String?       @db.VarChar(255)
+  food_cond             String?       @db.VarChar(255)
+  food_cond_desc        String?       @db.VarChar(255)
+  medication            String?       @db.VarChar(255)
+  ditary_rest           String?       @db.VarChar(255)
+  kid_dis               String?       @db.VarChar(255)
+  kid_dis_desc          String?       @db.VarChar(255)
+  disability            String?       @db.VarChar(255)
+  disability_desc       String?       @db.VarChar(255)
+  behaviour             String?       @db.VarChar(255)
+  behaviour_desc        String?       @db.VarChar(255)
+  accomodation          String?       @db.VarChar(255)
+  accomodation_desc     String?       @db.VarChar(255)
+  summary               String?       @db.Text
+  added_by              Int?
+  deleted_at            DateTime?     @db.Timestamp(0)
+  authorized_pickup     String?       @db.VarChar(255)
+  parent_id             BigInt?
+  parent_priority1      Int?
+  parent_priority2      Int?
+  updated_by            Int?
+  deleted_by            BigInt?       @db.UnsignedBigInt
+  kid_parents           kid_parents[]
+}
+
+model kids_assesments_trials {
+  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id              BigInt?
+  kids_assessments_id BigInt?
+  assessments         String?   @db.VarChar(255)
+  remarks             String?   @db.Text
+  assessment_marks    BigInt?
+  created_at          DateTime? @default(now()) @db.Timestamp(0)
+  updated_at          DateTime? @default(now()) @db.Timestamp(0)
+  deleted_at          DateTime? @db.Timestamp(0)
+}
+
+model kids_assessments {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id      BigInt?
+  task_id     BigInt?
+  user_id     Int?
+  assessments String?   @db.VarChar(255)
+  remarks     String?   @db.Text
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+  updated_at  DateTime? @default(now()) @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+  created_by  BigInt?   @db.UnsignedBigInt
+  updated_by  BigInt?   @db.UnsignedBigInt
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model messages {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  sender_id         BigInt?
+  receiver_id       BigInt?
+  message           String?   @db.Text
+  file_name         String?   @db.VarChar(255)
+  sender_rolename   String?   @db.VarChar(255)
+  receiver_rolename String?   @db.VarChar(255)
+  status            Int       @default(0)
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+  created_by        BigInt?   @db.UnsignedBigInt
+  updated_by        BigInt?   @db.UnsignedBigInt
+}
+
+model migrations {
+  id        Int    @id @default(autoincrement()) @db.UnsignedInt
+  migration String @db.VarChar(255)
+  batch     Int
+}
+
+model model_has_permissions {
+  permission_id BigInt      @db.UnsignedBigInt
+  model_type    String      @db.VarChar(255)
+  model_id      BigInt      @db.UnsignedBigInt
+  permissions   permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "model_has_permissions_permission_id_foreign")
+
+  @@id([permission_id, model_id, model_type])
+  @@index([model_id, model_type], map: "model_has_permissions_model_id_model_type_index")
+}
+
+model model_has_roles {
+  role_id    BigInt @db.UnsignedBigInt
+  model_type String @db.VarChar(255)
+  model_id   BigInt @db.UnsignedBigInt
+  roles      roles  @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "model_has_roles_role_id_foreign")
+
+  @@id([role_id, model_id, model_type])
+  @@index([model_id, model_type], map: "model_has_roles_model_id_model_type_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model note_likes {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?
+  note_id    BigInt?
+  like       Int       @default(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model notes {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  note_created_user_id  BigInt?
+  note_attendee_user_id BigInt?
+  title                 String?   @db.Text
+  description           String?   @db.Text
+  file_name             String?   @db.VarChar(255)
+  note_date             DateTime? @db.Date
+  note_time             DateTime? @db.Time(0)
+  status                Int?
+  reject_reason         String?   @db.Text
+  like_count            Int       @default(0)
+  created_at            DateTime? @db.Timestamp(0)
+  updated_at            DateTime? @db.Timestamp(0)
+  deleted_at            DateTime? @db.Timestamp(0)
+  created_by            BigInt?   @db.UnsignedBigInt
+  updated_by            BigInt?   @db.UnsignedBigInt
+}
+
+model notification_queue {
+  id           BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
+  student_id   BigInt?                   @db.UnsignedBigInt
+  sender_id    BigInt
+  admin_users  String                    @db.LongText
+  title        String                    @db.VarChar(255)
+  body         String?                   @db.Text
+  url          String?                   @db.VarChar(255)
+  status       notification_queue_status @default(pending)
+  scheduled_at DateTime?                 @db.Timestamp(0)
+  created_at   DateTime?                 @db.Timestamp(0)
+  updated_at   DateTime?                 @db.Timestamp(0)
+}
+
+model notifications {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt?
+  student_id       BigInt?   @db.UnsignedBigInt
+  receiver_user_id Int?
+  title            String?   @db.VarChar(255)
+  body             String?   @db.Text
+  token            String?   @db.VarChar(255)
+  data             String?   @db.LongText
+  seen_status      Int?      @default(0)
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_by       BigInt?   @db.UnsignedBigInt
+  deleted_at       DateTime? @db.Timestamp(0)
+}
+
+model oauth_access_tokens {
+  id         String    @id @db.VarChar(100)
+  user_id    BigInt?   @db.UnsignedBigInt
+  client_id  BigInt    @db.UnsignedBigInt
+  name       String?   @db.VarChar(255)
+  scopes     String?   @db.Text
+  revoked    Boolean
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  expires_at DateTime? @db.DateTime(0)
+
+  @@index([user_id], map: "oauth_access_tokens_user_id_index")
+}
+
+model oauth_auth_codes {
+  id         String    @id @db.VarChar(100)
+  user_id    BigInt    @db.UnsignedBigInt
+  client_id  BigInt    @db.UnsignedBigInt
+  scopes     String?   @db.Text
+  revoked    Boolean
+  expires_at DateTime? @db.DateTime(0)
+
+  @@index([user_id], map: "oauth_auth_codes_user_id_index")
+}
+
+model oauth_clients {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id                BigInt?   @db.UnsignedBigInt
+  name                   String    @db.VarChar(255)
+  secret                 String?   @db.VarChar(100)
+  provider               String?   @db.VarChar(255)
+  redirect               String    @db.Text
+  personal_access_client Boolean
+  password_client        Boolean
+  revoked                Boolean
+  created_at             DateTime? @db.Timestamp(0)
+  updated_at             DateTime? @db.Timestamp(0)
+
+  @@index([user_id], map: "oauth_clients_user_id_index")
+}
+
+model oauth_personal_access_clients {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  client_id  BigInt    @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+model oauth_refresh_tokens {
+  id              String    @id @db.VarChar(100)
+  access_token_id String    @db.VarChar(100)
+  revoked         Boolean
+  expires_at      DateTime? @db.DateTime(0)
+
+  @@index([access_token_id], map: "oauth_refresh_tokens_access_token_id_index")
+}
+
+model orders {
+  id              Int       @id @default(autoincrement()) @db.UnsignedInt
+  gift_card_id    String?   @db.VarChar(255)
+  pledge_id       String    @db.VarChar(255)
+  user_id         BigInt?
+  price           Float?
+  quantity        Int?
+  card_name       String?   @db.VarChar(255)
+  discount        Float?
+  name            String?   @db.VarChar(255)
+  child_name      String?   @db.VarChar(255)
+  phone_number    BigInt?
+  email           String?   @db.VarChar(255)
+  card_status     String?   @db.VarChar(255)
+  pledge_type     String?   @db.VarChar(255)
+  variety         String    @db.VarChar(150)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_by      BigInt?   @db.UnsignedBigInt
+  delivery_option String?   @db.VarChar(255)
+  delivery_mode   String?   @db.VarChar(255)
+  deleted_at      DateTime? @db.Timestamp(0)
+}
+
+model otp_logs {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  phone_number  String    @db.VarChar(255)
+  sid           String?   @db.VarChar(255)
+  status        String?   @db.VarChar(255)
+  response_body String?   @db.Text
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  user_id       Int?
+}
+
+model otps {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  phone        String    @db.VarChar(255)
+  last_sent_at DateTime? @db.Timestamp(0)
+  resend_count Int       @default(0)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  @@index([phone], map: "otps_phone_index")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model password_resets {
+  email      String    @db.VarChar(255)
+  token      String    @db.VarChar(255)
+  created_at DateTime? @db.Timestamp(0)
+  status     Int       @default(1)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([email], map: "password_resets_email_index")
+  @@ignore
+}
+
+model permissions {
+  id                    BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  name                  String                  @db.VarChar(255)
+  guard_name            String                  @db.VarChar(255)
+  created_at            DateTime?               @db.Timestamp(0)
+  updated_at            DateTime?               @db.Timestamp(0)
+  model_has_permissions model_has_permissions[]
+  role_has_permissions  role_has_permissions[]
+
+  @@unique([name, guard_name], map: "permissions_name_guard_name_unique")
+}
+
+model personal_access_tokens {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  tokenable_type String    @db.VarChar(255)
+  tokenable_id   BigInt    @db.UnsignedBigInt
+  name           String    @db.VarChar(255)
+  token          String    @unique(map: "personal_access_tokens_token_unique") @db.VarChar(64)
+  abilities      String?   @db.Text
+  last_used_at   DateTime? @db.Timestamp(0)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+
+  @@index([tokenable_type, tokenable_id], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model post_comment_likes {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id         BigInt?
+  post_comment_id BigInt?
+  post_id         BigInt?
+  like            Int       @default(0)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+}
+
+model post_comments {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id           BigInt?
+  kid_id            Int?
+  post_id           BigInt?
+  comment_parent_id BigInt?
+  comment           String?   @db.Text
+  like_count        Int?      @default(0)
+  status            Int       @default(1)
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model post_likes {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?
+  post_id    BigInt?
+  like       Int       @default(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+model post_medias {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  post_id    BigInt?
+  user_id    BigInt?
+  media_name String?   @db.Text
+  media_url  String?   @db.Text
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  upload_by  Int?
+}
+
+model posts {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id      BigInt?
+  /// NULL means the post is the whole school's — that is the visibility model.
+  kid_id       Int?
+  title        String?   @db.Text
+  description  String?   @db.Text
+  media_name   String?   @db.VarChar(255)
+  like_count   Int?      @default(0)
+  status       Int?
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+  deleted_at   DateTime? @db.Timestamp(0)
+  reason       String?   @db.Text
+  upload_by    Int?
+  aproved_by   Int?
+  deleted_by   BigInt?   @db.UnsignedBigInt
+  created_by   BigInt?   @db.UnsignedBigInt
+  updated_by   BigInt?   @db.UnsignedBigInt
+  /// When it reached the people it is for. NULL until it is approved.
+  published_at DateTime? @db.Timestamp(0)
+  /// Generated by MySQL: `published_at`, else `created_at` — what the wall sorts on. Never written.
+  wall_at      DateTime? @db.Timestamp(0)
+
+  @@index([wall_at], map: "posts_wall_at_index")
+}
+
+/// One row per person per post: the row is the reach, `view_count` the repeats.
+model post_views {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  post_id       BigInt    @db.UnsignedBigInt
+  user_id       BigInt    @db.UnsignedBigInt
+  view_count    Int       @default(1) @db.UnsignedInt
+  first_seen_at DateTime? @db.Timestamp(0)
+  last_seen_at  DateTime? @db.Timestamp(0)
+
+  @@unique([post_id, user_id], map: "post_views_post_user_unique")
+  @@index([post_id], map: "post_views_post_id_index")
+  @@index([last_seen_at], map: "post_views_last_seen_index")
+}
+
+model profile_update_requests {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt    @db.UnsignedBigInt
+  field      String    @db.VarChar(255)
+  old_value  String?   @db.VarChar(255)
+  new_value  String?   @db.VarChar(255)
+  status     Int       @default(0) @db.TinyInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "profile_update_requests_user_id_foreign")
+
+  @@index([user_id], map: "profile_update_requests_user_id_foreign")
+}
+
+model question_options {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     BigInt?
+  question_id BigInt?
+  answer      String?   @db.Text
+  status      Int       @default(1)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model questionnaires {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id       BigInt?
+  /// The child the answers were given about — a family can have more than one.
+  kid_id        BigInt?
+  /// The school day they belong to, so a month can be read back day by day.
+  answer_date   DateTime? @db.Date
+  /// The drop-off they were given with.
+  attendance_id BigInt?
+  question_id   BigInt?
+  options_ids   String?   @db.Text
+  status        Int       @default(1)
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  deleted_by    BigInt?   @db.UnsignedBigInt
+  deleted_at    DateTime? @db.Timestamp(0)
+  created_by    BigInt?   @db.UnsignedBigInt
+  updated_by    BigInt?   @db.UnsignedBigInt
+
+  @@index([kid_id, answer_date], map: "questionnaires_kid_date_index")
+  @@index([attendance_id], map: "questionnaires_attendance_index")
+}
+
+model questions {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt?
+  question   String?   @db.Text
+  input_type String?   @db.Text
+  status     Int       @default(1)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+model role_has_permissions {
+  permission_id BigInt      @db.UnsignedBigInt
+  role_id       BigInt      @db.UnsignedBigInt
+  permissions   permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "role_has_permissions_permission_id_foreign")
+  roles         roles       @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "role_has_permissions_role_id_foreign")
+
+  @@id([permission_id, role_id])
+  @@index([role_id], map: "role_has_permissions_role_id_foreign")
+}
+
+model roles {
+  id                   BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  name                 String                 @db.VarChar(255)
+  guard_name           String                 @db.VarChar(255)
+  created_at           DateTime?              @db.Timestamp(0)
+  updated_at           DateTime?              @db.Timestamp(0)
+  model_has_roles      model_has_roles[]
+  role_has_permissions role_has_permissions[]
+
+  @@unique([name, guard_name], map: "roles_name_guard_name_unique")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model room_kids {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  room_id    BigInt?
+  user_id    BigInt?
+  added_by   BigInt?
+  deleted_at DateTime? @db.DateTime(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model room_teachers {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  room_id    BigInt?
+  user_id    BigInt?
+  role       Int?
+  added_by   BigInt?
+  deleted_at DateTime? @db.DateTime(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model rooms {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  name        String    @db.Text
+  capacity    String?   @db.VarChar(255)
+  room_type   Int       @default(1) @db.TinyInt
+  start_year  BigInt?
+  start_month BigInt?
+  end_year    BigInt?
+  end_month   BigInt?
+  status      Int       @default(1)
+  added_by    Int
+  deleted_at  DateTime? @db.DateTime(0)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_by  BigInt?   @db.UnsignedBigInt
+}
+
+model salaries {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId           Int?
+  teacher_id       Int?
+  date             DateTime? @db.Date
+  net_pay          Float?
+  over_time_pay    Float?
+  current_salary   Float?
+  total_pay_salary Float?
+  total_minutes    Int?
+  deleted_at       DateTime? @db.DateTime(0)
+  deleted_by       Int?
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+}
+
+model sessions {
+  id            String  @id @db.VarChar(255)
+  user_id       BigInt? @db.UnsignedBigInt
+  ip_address    String? @db.VarChar(45)
+  user_agent    String? @db.Text
+  payload       String  @db.Text
+  last_activity Int
+
+  @@index([last_activity], map: "sessions_last_activity_index")
+  @@index([user_id], map: "sessions_user_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model shifts {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name        String    @db.VarChar(255)
+  start_time  DateTime  @db.Time(0)
+  end_time    DateTime  @db.Time(0)
+  shift_hours Int
+  is_active   Boolean   @default(true)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model skills {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  skill_name      String?   @db.VarChar(255)
+  associated_task String?   @db.VarChar(255)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model sponsored_by_event_images {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  event_id   BigInt?
+  image_name String?   @db.VarChar(255)
+  status     Int       @default(1)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.DateTime(0)
+}
+
+model sponsorship_benefits {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  benefit        String?   @db.Text
+  sponsorship_id BigInt
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  deleted_at     DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model sponsorships {
+  id               Int       @id @default(autoincrement()) @db.UnsignedInt
+  event_id         Int?
+  name             String    @db.VarChar(255)
+  image            String?   @db.VarChar(150)
+  price            Float?
+  tickets_quantity Int?
+  status           Int       @default(1)
+  sold_status      Int       @default(0)
+  type             Int?
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_by       BigInt?   @db.UnsignedBigInt
+  deleted_at       DateTime? @db.Timestamp(0)
+}
+
+model sponsorships_logos {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  image          String?   @db.VarChar(255)
+  sponsorship_id BigInt
+  user_id        Int?
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+}
+
+model staff_group_members {
+  id             BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  staff_group_id BigInt       @db.UnsignedBigInt
+  role           String?      @db.VarChar(255)
+  staff_id       BigInt       @db.UnsignedBigInt
+  created_at     DateTime?    @db.Timestamp(0)
+  updated_at     DateTime?    @db.Timestamp(0)
+  deleted_at     DateTime?    @db.Timestamp(0)
+  staff_groups   staff_groups @relation(fields: [staff_group_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "staff_group_members_staff_group_id_foreign")
+
+  @@index([staff_group_id], map: "staff_group_members_staff_group_id_foreign")
+}
+
+model staff_groups {
+  id                  BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  name                String                @db.VarChar(255)
+  conversation_id     String?               @db.VarChar(255)
+  deleted_at          DateTime?             @db.DateTime(0)
+  created_at          DateTime?             @db.Timestamp(0)
+  updated_at          DateTime?             @db.Timestamp(0)
+  staff_group_members staff_group_members[]
+}
+
+model tasks {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  skill_id   BigInt?
+  task_name  String?   @db.VarChar(255)
+  user_id    Int?
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  created_by BigInt?   @db.UnsignedBigInt
+  updated_by BigInt?   @db.UnsignedBigInt
+}
+
+model teacher_shift_assignments {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  teacher_id     BigInt    @db.UnsignedBigInt
+  shift_id       BigInt    @db.UnsignedBigInt
+  user_id        BigInt    @db.UnsignedBigInt
+  effective_from DateTime  @db.Date
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  deleted_at     DateTime? @db.Timestamp(0)
+  users          users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "teacher_shift_assignments_user_id_foreign")
+
+  @@index([teacher_id, effective_from], map: "teacher_shift_assignments_teacher_id_effective_from_index")
+  @@index([user_id], map: "teacher_shift_assignments_user_id_foreign")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model teachers {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  shift_id          BigInt?   @db.UnsignedBigInt
+  user_id           Int?
+  teacher_id        String?   @db.VarChar(150)
+  name              String?   @db.VarChar(255)
+  disease           Int?
+  image             String?   @db.VarChar(255)
+  assign_class      String?   @db.VarChar(255)
+  gender            String?   @db.VarChar(50)
+  dob               DateTime? @db.Date
+  phone             String?   @db.VarChar(150)
+  joining_date      DateTime? @db.Date
+  work_days         String?   @db.VarChar(20)
+  qualification     String?   @db.VarChar(255)
+  department        String?   @db.VarChar(255)
+  designation       String?   @db.VarChar(255)
+  experience        String?   @db.VarChar(255)
+  address           String?   @db.VarChar(255)
+  city              String?   @db.VarChar(255)
+  country           String?   @db.VarChar(255)
+  state             String?   @db.VarChar(255)
+  zipcode           String?   @db.VarChar(255)
+  status            Int?      @default(1)
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  deleted_at        DateTime? @db.Timestamp(0)
+  salary            Float?
+  salary_type       String?   @db.VarChar(255)
+  total_hours       Float?
+  email_sent_status Int?
+  deleted_by        BigInt?   @db.UnsignedBigInt
+}
+
+model tickets {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  event_id   Int?
+  name       String    @db.VarChar(255)
+  image      String?   @db.VarChar(150)
+  quantity   Int?
+  price      Float?
+  status     Int       @default(1)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_by BigInt?   @db.UnsignedBigInt
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+model track_seizures {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id           BigInt?
+  user_id          BigInt?
+  start_time       String?   @db.VarChar(255)
+  end_time         String?   @db.VarChar(255)
+  date             DateTime? @db.Date
+  type_of_seizures String?   @db.VarChar(255)
+  antecedent       String?   @db.VarChar(255)
+  postical         String?   @db.VarChar(255)
+  medication_given String?   @db.VarChar(255)
+  status           Int       @default(1)
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_at       DateTime? @db.DateTime(0)
+  created_by       BigInt?   @db.UnsignedBigInt
+  updated_by       BigInt?   @db.UnsignedBigInt
+}
+
+model transections {
+  id                              Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id                         BigInt?
+  event_id                        Int?
+  stripe_charge_id                String?   @db.Text
+  amount                          Int?
+  object                          String?   @db.VarChar(255)
+  amount_captured                 Int?
+  amount_refunded                 Int?
+  application                     String?   @db.VarChar(255)
+  application_fee                 String?   @db.VarChar(255)
+  application_fee_amount          String?   @db.VarChar(255)
+  balance_transaction             String?   @db.Text
+  billing_details                 String?   @db.Text
+  calculated_statement_descriptor String?   @db.VarChar(255)
+  captured                        String?   @db.VarChar(255)
+  currency                        String?   @db.VarChar(255)
+  customer                        String?   @db.VarChar(255)
+  description                     String?   @db.Text
+  destination                     String?   @db.Text
+  dispute                         String?   @db.VarChar(255)
+  disputed                        String?   @db.VarChar(255)
+  failure_balance_transaction     String?   @db.VarChar(255)
+  failure_code                    String?   @db.VarChar(255)
+  failure_message                 String?   @db.VarChar(255)
+  fraud_details                   String?   @db.Text
+  livemode                        String?   @db.VarChar(255)
+  metadata                        String?   @db.Text
+  on_behalf_of                    String?   @db.Text
+  order                           String?   @db.VarChar(255)
+  outcome                         String?   @db.Text
+  paid                            String?   @db.VarChar(255)
+  payment_intent                  String?   @db.VarChar(255)
+  payment_method                  String?   @db.VarChar(255)
+  payment_method_details          String?   @db.Text
+  receipt_email                   String?   @db.VarChar(255)
+  receipt_number                  BigInt?
+  receipt_url                     String?   @db.Text
+  refunded                        String?   @db.VarChar(255)
+  review                          String?   @db.VarChar(255)
+  shipping                        String?   @db.VarChar(255)
+  source                          String?   @db.Text
+  source_transfer                 String?   @db.VarChar(255)
+  statement_descriptor            String?   @db.VarChar(255)
+  statement_descriptor_suffix     String?   @db.VarChar(255)
+  status                          String?   @db.VarChar(255)
+  transfer_data                   String?   @db.VarChar(255)
+  transfer_group                  String?   @db.VarChar(255)
+  created_at                      DateTime? @db.Timestamp(0)
+  updated_at                      DateTime? @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_fcm_tokens {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     Int?
+  device_type String?   @db.VarChar(255)
+  fcm_token   String?   @db.Text
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+}
+
+model user_sign_documents {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt?
+  document_id      BigInt?
+  signed_file_name String?   @db.VarChar(255)
+  size             String?   @db.VarChar(255)
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_at       DateTime? @db.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model users {
+  id                        BigInt                      @id @default(autoincrement()) @db.UnsignedBigInt
+  name                      String                      @db.VarChar(255)
+  role                      Int?
+  email                     String?                     @db.VarChar(255)
+  username                  String?                     @db.VarChar(255)
+  linked_teacher            Int?
+  phone                     String?                     @db.VarChar(255)
+  image                     String?                     @db.VarChar(255)
+  type                      String                      @default("user") @db.VarChar(255)
+  email_verified_at         DateTime?                   @db.Timestamp(0)
+  password                  String                      @db.VarChar(255)
+  remember_token            String?                     @db.VarChar(100)
+  fcm_token                 String?                     @db.Text
+  created_at                DateTime?                   @db.Timestamp(0)
+  updated_at                DateTime?                   @db.Timestamp(0)
+  stripe_id                 String?                     @db.VarChar(255)
+  deleted_at                DateTime?                   @db.Timestamp(0)
+  sign                      String?                     @db.VarChar(255)
+  deleted_by                Int?
+  attendance_logs           attendance_logs[]
+  kid_parents               kid_parents[]
+  profile_update_requests   profile_update_requests[]
+  teacher_shift_assignments teacher_shift_assignments[]
+}
+
+model vacancies {
+  id                  Int       @id @default(autoincrement()) @db.UnsignedInt
+  title               String?   @db.Text
+  location            String?   @db.VarChar(255)
+  schedule_info       String?   @db.VarChar(255)
+  pay_info            String?   @db.VarChar(255)
+  expected_hours_info String?   @db.VarChar(255)
+  contract            String?   @db.VarChar(255)
+  description         String?   @db.Text
+  status              Int       @default(1)
+  created_at          DateTime? @db.Timestamp(0)
+  updated_at          DateTime? @db.Timestamp(0)
+  deleted_by          BigInt?   @db.UnsignedBigInt
+  deleted_at          DateTime? @db.DateTime(0)
+}
+
+model goal_entries {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  student_goal_id BigInt    @db.UnsignedBigInt
+  item_id         BigInt?   @db.UnsignedBigInt
+  entry_date      DateTime  @db.Date
+  attempt_no      Int       @default(1) @db.UnsignedTinyInt
+  prompt_code     String?   @db.VarChar(8)
+  number_value    Decimal?  @db.Decimal(10, 2)
+  text_value      String?   @db.VarChar(255)
+  field_key       String?   @db.VarChar(64)
+  day_status      String?   @db.VarChar(32)
+  recorded_by     BigInt?   @db.UnsignedBigInt
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+  deleted_at      DateTime? @db.Timestamp(0)
+
+  @@index([student_goal_id, entry_date], map: "goal_entries_goal_date_index")
+  @@index([item_id], map: "goal_entries_item_index")
+}
+
+model goal_prompt_levels {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  code        String    @unique(map: "goal_prompt_levels_code_unique") @db.VarChar(8)
+  label       String    @db.VarChar(64)
+  score       Int       @db.UnsignedTinyInt
+  min_average Int       @default(0) @db.UnsignedTinyInt
+  sort_order  Int       @default(0)
+  status      Int       @default(1) @db.TinyInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+}
+
+model goal_template_items {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  template_id      BigInt    @db.UnsignedBigInt
+  template_version Int       @default(1) @db.UnsignedInt
+  title            String    @db.VarChar(255)
+  input_type       String    @default("prompt_attempts") @db.VarChar(32)
+  attempts         Int       @default(3) @db.UnsignedTinyInt
+  extra_fields     Json?
+  sort_order       Int       @default(0)
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+  deleted_at       DateTime? @db.Timestamp(0)
+
+  @@index([template_id, template_version], map: "goal_template_items_template_index")
+}
+
+model goal_templates {
+  id                 BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name               String    @db.VarChar(255)
+  goal_type          String    @default("lesson_count") @db.VarChar(32)
+  is_fixed           Int       @default(0) @db.TinyInt
+  version            Int       @default(1) @db.UnsignedInt
+  statement_template String?   @db.Text
+  target_default     Int?      @db.UnsignedInt
+  unit               String?   @db.VarChar(64)
+  frequency          String    @default("weekly") @db.VarChar(16)
+  mastery_threshold  Int       @default(80) @db.UnsignedTinyInt
+  mastery_days       Int       @default(0) @db.UnsignedTinyInt
+  status             Int       @default(1) @db.TinyInt
+  created_by         BigInt?   @db.UnsignedBigInt
+  updated_by         BigInt?   @db.UnsignedBigInt
+  deleted_by         BigInt?   @db.UnsignedBigInt
+  created_at         DateTime? @db.Timestamp(0)
+  updated_at         DateTime? @db.Timestamp(0)
+  deleted_at         DateTime? @db.Timestamp(0)
+
+  @@index([deleted_at], map: "goal_templates_deleted_index")
+  @@index([status], map: "goal_templates_status_index")
+}
+
+model student_goals {
+  id                 BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id             BigInt    @db.UnsignedBigInt
+  group_id           BigInt?   @db.UnsignedBigInt
+  template_id        BigInt    @db.UnsignedBigInt
+  template_version   Int       @default(1) @db.UnsignedInt
+  target             Int?      @db.UnsignedInt
+  unit               String?   @db.VarChar(64)
+  start_date         DateTime  @db.Date
+  due_date           DateTime? @db.Date
+  statement_override String?   @db.Text
+  status             Int       @default(1) @db.TinyInt
+  assigned_by        BigInt?   @db.UnsignedBigInt
+  created_at         DateTime? @db.Timestamp(0)
+  updated_at         DateTime? @db.Timestamp(0)
+  deleted_at         DateTime? @db.Timestamp(0)
+  deleted_by         BigInt?   @db.UnsignedBigInt
+
+  @@index([due_date], map: "student_goals_due_index")
+  @@index([kid_id, status], map: "student_goals_kid_index")
+  @@index([template_id], map: "student_goals_template_index")
+  @@index([group_id], map: "student_goals_group_index")
+}
+
+model goal_day_statuses {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  code       String    @unique(map: "goal_day_statuses_code_unique") @db.VarChar(32)
+  label      String    @db.VarChar(64)
+  sort_order Int       @default(0)
+  status     Int       @default(1) @db.TinyInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+model goal_quarters {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  year_id    BigInt?   @db.UnsignedBigInt
+  name       String    @db.VarChar(64)
+  start_date DateTime  @db.Date
+  end_date   DateTime  @db.Date
+  sort_order Int       @default(0)
+  status     Int       @default(1) @db.TinyInt
+  created_by BigInt?   @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+
+  @@index([start_date, end_date], map: "goal_quarters_dates_index")
+  @@index([year_id], map: "goal_quarters_year_index")
+}
+
+model goal_years {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name       String    @db.VarChar(64)
+  is_default Int       @default(0) @db.TinyInt
+  sort_order Int       @default(0)
+  status     Int       @default(1) @db.TinyInt
+  created_by BigInt?   @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+
+  @@index([is_default, deleted_at], map: "goal_years_default_index")
+}
+
+model student_goal_groups {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id         BigInt    @db.UnsignedBigInt
+  title          String    @db.VarChar(255)
+  year_id        BigInt?   @db.UnsignedBigInt
+  quarter_id     BigInt?   @db.UnsignedBigInt
+  end_quarter_id BigInt?   @db.UnsignedBigInt
+  status         Int       @default(1) @db.TinyInt
+  created_by     BigInt?   @db.UnsignedBigInt
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  deleted_at     DateTime? @db.Timestamp(0)
+
+  @@index([kid_id, deleted_at], map: "student_goal_groups_kid_index")
+  @@index([quarter_id], map: "student_goal_groups_quarter_index")
+}
+
+enum notification_queue_status {
+  pending
+  sent
+  failed
+}
+
+/// A role an account can hold — built in (`is_system`, tied to `users.role` by
+/// `legacy_role`) or written by the office. See `2026-11-17-23-rbac-roles`.
+model rbac_roles {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  org_id      BigInt?   @db.UnsignedBigInt
+  system_key  String?   @db.VarChar(32)
+  legacy_role Int?      @db.UnsignedTinyInt
+  name        String    @db.VarChar(100)
+  description String?   @db.VarChar(255)
+  scope       String    @default("none") @db.VarChar(16)
+  is_system   Boolean   @default(false)
+  created_by  BigInt?   @db.UnsignedBigInt
+  updated_by  BigInt?   @db.UnsignedBigInt
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+
+  @@index([org_id, deleted_at], map: "rbac_roles_org_index")
+  @@index([legacy_role], map: "rbac_roles_legacy_index")
+}
+
+/// One screen's level for one role.
+model rbac_role_access {
+  role_id BigInt  @db.UnsignedBigInt
+  module  String  @db.VarChar(48)
+  level   String  @db.VarChar(8)
+  scope   String? @db.VarChar(16)
+
+  @@id([role_id, module])
+}
+
+/// A role held by a person — for one centre or all, for a period or open.
+model rbac_user_roles {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     BigInt    @db.UnsignedBigInt
+  role_id     BigInt    @db.UnsignedBigInt
+  center_id   BigInt?   @db.UnsignedBigInt
+  starts_on   DateTime? @db.Date
+  ends_on     DateTime? @db.Date
+  assigned_by BigInt?   @db.UnsignedBigInt
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+
+  @@index([user_id, deleted_at], map: "rbac_user_roles_user_index")
+  @@index([role_id, deleted_at], map: "rbac_user_roles_role_index")
+}
+
+/// Staff assigned to a student by name, beside the student's room — what a
+/// role's "Students assigned to them" scope reads.
+model kid_staff_assignments {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  kid_id      BigInt    @db.UnsignedBigInt
+  user_id     BigInt    @db.UnsignedBigInt
+  center_id   BigInt?   @db.UnsignedBigInt
+  assigned_by BigInt?   @db.UnsignedBigInt
+  deleted_by  BigInt?   @db.UnsignedBigInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  deleted_at  DateTime? @db.Timestamp(0)
+
+  @@index([user_id, deleted_at], map: "kid_staff_assignments_user_index")
+  @@index([kid_id, deleted_at], map: "kid_staff_assignments_kid_index")
+}

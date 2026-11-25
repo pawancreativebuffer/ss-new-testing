@@ -1,0 +1,33 @@
+# What never belongs in the build context.
+#
+# Secrets first: an `.env` copied into an image is a secret in every registry
+# and on every machine that pulls it. The task definition supplies them.
+.env
+.env.*
+!.env.example
+
+# Rebuilt inside the image.
+node_modules
+.next
+src/generated
+
+# The old cPanel deploy artefact, and anything else large and local.
+ss-new-deploy.zip
+tmp-q
+*.zip
+*.sql
+*.sql.gz
+
+# Repository and editor noise.
+.git
+.github
+.vscode
+.idea
+.DS_Store
+coverage
+*.log
+
+# Tests and docs — nothing the running server reads.
+**/*.test.ts
+**/*.test.tsx
+README.md

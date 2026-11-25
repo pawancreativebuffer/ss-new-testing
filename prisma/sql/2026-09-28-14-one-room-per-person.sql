@@ -1,0 +1,60 @@
+-- HELD BACK while the Laravel app still runs on this database.
+--
+-- Laravel reads `room_teachers` and `room_kids` with soft deletes, so letting
+-- the extra links go here would take those rooms away in the old app as well.
+-- The statements are kept below, commented out, and run nothing; the runner
+-- records the file as done. Put them in a new file once Laravel is retired.
+--
+-- One room per member of staff, one room of each kind per child.
+--
+-- A teacher is in one room — part-time or full-time, one. The code now keeps
+-- that at both ends: the staff form holds a single room, and filling a room
+-- moves whoever is named into it. What it cannot fix is what is already on
+-- file. A room could be filled from the room's own screen without letting the
+-- teacher go from their last one, so some staff hold two live `room_teachers`
+-- links, and every screen that asks "whose children are these?" — messaging,
+-- attendance, notes, the dashboard — reads those links and answers with two
+-- classrooms for somebody who teaches in one. That is what an admin saw: one
+-- room on the staff form, two room tabs in messaging.
+--
+-- The link kept is the newest, because that is the room somebody last put them
+-- in. Nothing is erased: the others are soft-deleted, the way everything in
+-- this schema is, so the assignment history still shows where they used to be.
+--
+-- Run the two statements together or one at a time; each is idempotent.
+
+-- Staff: keep the newest room, let go of the rest.
+-- UPDATE `room_teachers` AS `rt`
+--   JOIN (
+--         SELECT `user_id`, MAX(`id`) AS `keep_id`
+--           FROM `room_teachers`
+--          WHERE `deleted_at` IS NULL
+--          GROUP BY `user_id`
+--         HAVING COUNT(*) > 1
+--        ) AS `newest`
+--     ON `newest`.`user_id` = `rt`.`user_id`
+--    SET `rt`.`deleted_at` = NOW()
+--  WHERE `rt`.`deleted_at` IS NULL
+--    AND `rt`.`id` <> `newest`.`keep_id`;
+
+-- Children: one classroom and one after-school room. The two kinds are counted
+-- apart (`rooms.room_type`: 1 = full-time, 0 = part-time) — a child in a class
+-- and in Occupational Therapy is right, and is left alone.
+-- UPDATE `room_kids` AS `rk`
+--   JOIN `rooms` AS `r`
+--     ON `r`.`id` = `rk`.`room_id`
+--   JOIN (
+--         SELECT `rk2`.`user_id`, `r2`.`room_type`, MAX(`rk2`.`id`) AS `keep_id`
+--           FROM `room_kids` AS `rk2`
+--           JOIN `rooms` AS `r2`
+--             ON `r2`.`id` = `rk2`.`room_id`
+--            AND `r2`.`deleted_at` IS NULL
+--          WHERE `rk2`.`deleted_at` IS NULL
+--          GROUP BY `rk2`.`user_id`, `r2`.`room_type`
+--         HAVING COUNT(*) > 1
+--        ) AS `newest`
+--     ON `newest`.`user_id` = `rk`.`user_id`
+--    AND `newest`.`room_type` = `r`.`room_type`
+--    SET `rk`.`deleted_at` = NOW()
+--  WHERE `rk`.`deleted_at` IS NULL
+--    AND `rk`.`id` <> `newest`.`keep_id`;

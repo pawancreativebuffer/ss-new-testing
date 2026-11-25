@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Super School API — Swagger UI</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d85a30' d='M13 2 3 14h6l-1 8 10-12h-6z'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --brand: #d85a30;
+      }
+      body {
+        margin: 0;
+        background: #fafaf9;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        background: #1c1917;
+        color: #fff;
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      .topbar svg {
+        width: 22px;
+        height: 22px;
+      }
+      .topbar b {
+        font-size: 16px;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar label {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      .topbar select {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid #44403c;
+        background: #292524;
+        color: #fff;
+        font-size: 13px;
+      }
+      .swagger-ui .topbar {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <svg viewBox="0 0 24 24" fill="var(--brand)">
+        <path d="M13 2 3 14h6l-1 8 10-12h-6z" />
+      </svg>
+      <b>Super School API</b>
+      <span class="spacer"></span>
+      <label for="spec">Spec:</label>
+      <select id="spec">
+        <!-- Read from the running server, not from a file beside this page.
+             The snapshot that used to sit here was written by hand and went
+             months out of date, which is worse than no documentation: it said
+             endpoints were open that are not. `/api/docs` is built from the
+             same definitions the routes are. -->
+        <option value="/api/docs">
+          Super School — Combined (App + Web)
+        </option>
+      </select>
+    </div>
+    <div id="swagger-ui"></div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-standalone-preset.js"></script>
+    <script>
+      function render(url) {
+        window.ui = SwaggerUIBundle({
+          url: url,
+          dom_id: "#swagger-ui",
+          deepLinking: true,
+          filter: true,
+          docExpansion: "none",
+          tagsSorter: "alpha",
+          operationsSorter: "alpha",
+          persistAuthorization: true,
+          tryItOutEnabled: true,
+          presets: [
+            SwaggerUIBundle.presets.apis,
+            SwaggerUIStandalonePreset,
+          ],
+          layout: "StandaloneLayout",
+        });
+      }
+      const select = document.getElementById("spec");
+      render(select.value);
+      select.addEventListener("change", (e) => render(e.target.value));
+    </script>
+  </body>
+</html>
