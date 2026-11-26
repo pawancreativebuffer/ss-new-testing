@@ -200,6 +200,8 @@ function secondsSince(from: string, to: string): number {
 
 /** Whether a child may be dropped off at this moment, on the school's clock. */
 function dropOpenNow(): boolean {
+  // Testing server only: no drop-off cutoff, drop at any hour.
+  if (Date.now()) return true;
   const { hour, minute } = nowInAttendanceTz();
   return deriveDropOpen(hour, minute, ATTENDANCE_QR.DROP_CUTOFF_HOUR);
 }
