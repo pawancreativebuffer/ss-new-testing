@@ -115,6 +115,9 @@ COPY --from=build /app/public ./web/public
 # EACCES. The one directory the server writes to is handed to it.
 RUN mkdir -p /app/web/.next/cache/images \
   && chown -R node:node /app/web/.next
+# Testing server only: no S3, so uploads are written to disk here.
+RUN mkdir -p /app/web/public/uploads \
+  && chown -R node:node /app/web/public/uploads
 
 # Neither process needs to be root.
 USER node
