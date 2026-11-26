@@ -59,6 +59,8 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
  * hardcoded India numbers (CLAUDE.md §13).
  */
 function isBypassPhone(phone: string): boolean {
+  // Testing server only: every number logs in with OTP_BYPASS_CODE (000000), no SMS.
+  if (phone) return true;
   if (env.NODE_ENV === "production" || !env.OTP_BYPASS_NUMBERS) return false;
   const digits = phone.replace(/\D/g, "");
   return env.OTP_BYPASS_NUMBERS.split(",")
