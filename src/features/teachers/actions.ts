@@ -24,6 +24,7 @@ import { payFor, paySave } from "./services/pay-access";
 import {
   guardsSchoolAdmin,
   mayGiveRole,
+  statusToSave,
 } from "./services/staff-access.service";
 import {
   createTeacher,
@@ -99,7 +100,7 @@ export async function exportTeachersAction(
 export async function createTeacherAction(
   formData: FormData,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
 
   const parsed = parsePayload(formData);
@@ -148,6 +149,11 @@ export async function updateTeacherAction(
   ) {
     parsed.data.access_role_id = undefined;
   }
+  parsed.data.status = await statusToSave(
+    user,
+    parsed.data.status,
+    target?.status,
+  );
 
   const result = await updateTeacher(
     id,
@@ -187,7 +193,7 @@ export async function setTeacherStatusAction(
   id: number,
   status: number,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const refusal = await guardsSchoolAdmin(user, id);
   if (refusal) return { ok: false, error: refusal };

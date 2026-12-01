@@ -5,9 +5,10 @@ import { createRoom } from "@/features/rooms/services/rooms.service";
 
 /** POST /api/room/create — create a room (mirrors legacy `store`). */
 export const POST = apiHandler(async (request: Request) => {
+  /* Creating a room is Admin on Rooms for a written role; Write only edits. */
   const auth = await authorizeSchoolApi(request, {
     module: "rooms",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
 

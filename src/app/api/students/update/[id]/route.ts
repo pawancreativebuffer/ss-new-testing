@@ -9,10 +9,19 @@ import {
 } from "@/server/http";
 import { can } from "@/server/rbac/access";
 import { studentFormSchema } from "@/features/students/schemas";
-import { careSave } from "@/features/students/services/care-access";
+import {
+  CARE_ADMIN_ONLY,
+  careSave,
+  dropsCareWithoutLeave,
+} from "@/features/students/services/care-access";
+import {
+  dropsParentWithoutLeave,
+  FAMILY_ADMIN_ONLY,
+} from "@/features/students/services/family-access";
 import {
   admissionNumberInUse,
   updateStudent,
+  type StudentUpdateScope,
 } from "@/features/students/services/students.service";
 
 /**
@@ -24,17 +33,19 @@ import {
  * payload is dropped server-side rather than trusted, so the one endpoint
  * cannot be used to rewrite a record or a family from the roster.
  *
- * A written role reads the same way: Admin on Students edits the record, Write
- * on Medications & physicians keeps the care lists, and nothing less passes.
+ * A written role reads the same way: Write on Students edits the record, Write
+ * on Parents keeps the family, Write on Medications & physicians keeps the care
+ * lists, and nothing less passes.
  */
 export const POST = apiHandler(
   async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
     const auth = await authorizeSchoolApi(request, { module: null });
     if (auth.response) return auth.response;
-    let scope: "care-lists" | "full" =
+    let scope: StudentUpdateScope =
       auth.user.role === ROLE.TEACHER ? "care-lists" : "full";
     if (auth.user.role === ROLE.CUSTOM) {
-      if (await can(auth.user, "students", "admin")) scope = "full";
+      if (await can(auth.user, "students", "write")) scope = "full";
+      else if (await can(auth.user, "parents", "write")) scope = "parents";
       else if (await can(auth.user, "student_health", "write"))
         scope = "care-lists";
       else
@@ -58,7 +69,11 @@ export const POST = apiHandler(
       !(await canReadKid(
         auth.user,
         kidId,
-        scope === "full" ? "students" : "student_health",
+        scope === "full"
+          ? "students"
+          : scope === "parents"
+            ? "parents"
+            : "student_health",
       ))
     )
       return jsonError(
@@ -77,6 +92,23 @@ export const POST = apiHandler(
         parsed.error.flatten().fieldErrors as Record<string, string[]>,
       );
     }
+
+    /* Write adds and corrects parents; removing one is Admin. */
+    if (
+      scope !== "care-lists" &&
+      (await dropsParentWithoutLeave(auth.user, kidId, parsed.data.guardians))
+    )
+      return jsonError(FAMILY_ADMIN_ONLY, 403);
+    /* Judged on what the save would write: lists this role may not write are
+       dropped by `careSave` first. */
+    if (
+      await dropsCareWithoutLeave(
+        auth.user,
+        kidId,
+        await careSave(auth.user, parsed.data),
+      )
+    )
+      return jsonError(CARE_ADMIN_ONLY, 403);
 
     /**
      * The Matrix Score is unique (legacy: "Matrix Score is already

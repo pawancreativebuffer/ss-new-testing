@@ -33,7 +33,15 @@ import {
   type PhysicianInput,
   type StudentFormInput,
 } from "./schemas";
-import { careSave } from "./services/care-access";
+import {
+  CARE_ADMIN_ONLY,
+  careSave,
+  dropsCareWithoutLeave,
+} from "./services/care-access";
+import {
+  dropsParentWithoutLeave,
+  FAMILY_ADMIN_ONLY,
+} from "./services/family-access";
 import {
   admissionNumberInUse,
   createStudent,
@@ -74,6 +82,11 @@ async function requireOfficeUser(): Promise<AuthUser | null> {
   /* A written role changes the record with Admin on Students — "enrol, edit
      and remove students". */
   return officeUser("students", "admin");
+}
+
+/** Editing the record: Write on Students for a written role. */
+async function requireRecordEditor(): Promise<AuthUser | null> {
+  return officeUser("students", "write");
 }
 
 /** What a teacher is told when they reach for the record itself. */
@@ -146,6 +159,7 @@ export async function markMedicationLogAction(
 export async function createStudentAction(
   formData: FormData,
 ): Promise<ActionResult<{ id: number }>> {
+  /* Enrolling is Admin on Students for a written role; Write only edits. */
   const user = await requireOfficeUser();
   if (!user) return { ok: false, error: OFFICE_ONLY };
 
@@ -180,11 +194,26 @@ export async function updateStudentAction(
   id: number,
   formData: FormData,
 ): Promise<ActionResult<{ id: number }>> {
-  const user = await requireOfficeUser();
+  const user = await requireRecordEditor();
   if (!user) return { ok: false, error: OFFICE_ONLY };
+  /* A written role edits the children in its own scope, as the API does. */
+  if (!(await canReadKid(user, id, "students"))) {
+    return { ok: false, error: "This student isn't in your rooms." };
+  }
 
   const parsed = parsePayload(formData);
   if (!parsed.ok) return parsed;
+  /* Write adds and corrects parents; removing one is Admin. */
+  if (await dropsParentWithoutLeave(user, id, parsed.data.guardians)) {
+    return { ok: false, error: FAMILY_ADMIN_ONLY };
+  }
+  /* Judged on what the save would write: lists this role may not write are
+     dropped by `careSave` first, so a form that never showed them is fine. */
+  if (
+    await dropsCareWithoutLeave(user, id, await careSave(user, parsed.data))
+  ) {
+    return { ok: false, error: CARE_ADMIN_ONLY };
+  }
 
   const matrix = parsed.data.admission_number?.trim();
   if (matrix && (await admissionNumberInUse(matrix, id))) {
@@ -235,12 +264,20 @@ export async function updateStudentListsAction(
     guardians?: GuardianInput[];
   },
 ): Promise<ActionResult> {
-  const user = await requireSchoolUser("student_health", "write");
+  /* The family is the office's list, or a written role's with Write on
+     Students or Parents; the two care lists are whoever may write Medications. */
+  const user = edits.guardians
+    ? ((await officeUser("students", "write")) ??
+      (await officeUser("parents", "write")))
+    : await requireSchoolUser("student_health", "write");
   if (!user)
     return {
       ok: false,
-      error: "Your role does not allow this. Ask the office if you need it.",
+      error: edits.guardians
+        ? "Only the office can change a parent."
+        : "Your role does not allow this. Ask the office if you need it.",
     };
+  const isOffice = await officeCan(user, "students", "write");
 
   const student = await getStudent(id);
   if (!student)
@@ -258,14 +295,20 @@ export async function updateStudentListsAction(
    * teacher could replace any child in the school's medication and physician
    * lists by sending that child's id.
    */
-  if (!(await canReadKid(user, id, "student_health"))) {
+  const reach = edits.guardians
+    ? isOffice
+      ? "students"
+      : "parents"
+    : "student_health";
+  if (!(await canReadKid(user, id, reach))) {
     return { ok: false, error: "This student isn't in your rooms." };
   }
-
-  const isOffice = await officeCan(user, "students", "admin");
-  /* The family is the office's list; a teacher keeps the two care lists. */
-  if (edits.guardians && !isOffice) {
-    return { ok: false, error: "Only the office can change a parent." };
+  /* Write adds and corrects parents; removing one is Admin. */
+  if (await dropsParentWithoutLeave(user, id, edits.guardians)) {
+    return { ok: false, error: FAMILY_ADMIN_ONLY };
+  }
+  if (await dropsCareWithoutLeave(user, id, edits)) {
+    return { ok: false, error: CARE_ADMIN_ONLY };
   }
 
   const input: StudentFormInput = {
@@ -284,7 +327,11 @@ export async function updateStudentListsAction(
     };
   }
 
-  const scope = edits.guardians ? "full" : "care-lists";
+  const scope = edits.guardians
+    ? isOffice
+      ? "full"
+      : "parents"
+    : "care-lists";
   const saved = await updateStudent(id, parsed.data, user.id, null, scope);
   if (!saved)
     return {
@@ -385,9 +432,10 @@ export async function deleteStudentAction(id: number): Promise<ActionResult> {
 
 /** Delete a single guardian/parent from a student (legacy `deleteParent`). */
 export async function deleteGuardianAction(id: number): Promise<ActionResult> {
-  /* The family list is the office's, as it is on the Parents tab. */
-  const user = await requireOfficeUser();
-  if (!user) return { ok: false, error: OFFICE_ONLY };
+  /* Removing a parent is Admin on Students or on Parents; Write only edits. */
+  const user =
+    (await requireOfficeUser()) ?? (await officeUser("parents", "admin"));
+  if (!user) return { ok: false, error: FAMILY_ADMIN_ONLY };
   const res = await deleteGuardian(id, user.id);
   if (!res.ok) {
     return { ok: false, error: res.error ?? "Unable to delete parent." };

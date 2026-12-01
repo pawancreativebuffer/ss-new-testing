@@ -306,7 +306,7 @@ export async function deleteIncidentAction(id: number): Promise<ActionResult> {
    * whoever the report names, or a teacher of a child in their own rooms), and
    * this asks only for a portal login so that rule is the one that answers.
    */
-  const user = await requireSchoolUser("write");
+  const user = await requireSchoolUser("admin");
   if (!user) return { ok: false, error: NOT_YOUR_REPORT };
   const result = await deleteIncident(id, user);
   if (result === "not-found")

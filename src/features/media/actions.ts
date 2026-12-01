@@ -306,7 +306,7 @@ export async function changePostStatusAction(
 }
 
 export async function deletePostAction(id: number): Promise<ActionResult> {
-  const user = await requireSchoolUser("write");
+  const user = await requireSchoolUser("admin");
   if (!user)
     return {
       ok: false,
@@ -363,7 +363,7 @@ export async function addCommentAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function deleteCommentAction(id: number): Promise<ActionResult> {
-  const user = await requireSchoolUser("write");
+  const user = await requireSchoolUser("admin");
   if (!user)
     return {
       ok: false,

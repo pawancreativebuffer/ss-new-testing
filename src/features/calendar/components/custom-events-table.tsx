@@ -44,6 +44,8 @@ export function CustomEventsTable() {
   /* Adding, changing and retiring events is Write on Custom events for a
      written role; the office keeps every button. */
   const canWrite = useCan("custom_events", "write") ?? true;
+  /* Deactivating and restoring an event is Admin for a written role. */
+  const canRemove = useCan("custom_events", "admin") ?? true;
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<CustomEventItem | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -170,15 +172,17 @@ export function CustomEventsTable() {
             >
               <Pencil className="size-4" />
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setConfirm({ event: e, action: "deactivate" })}
-            >
-              Deactivate
-            </Button>
+            {canRemove ? (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirm({ event: e, action: "deactivate" })}
+              >
+                Deactivate
+              </Button>
+            ) : null}
           </div>
-        ) : (
+        ) : canRemove ? (
           <div className="flex items-center justify-end">
             <Button
               size="sm"
@@ -188,7 +192,7 @@ export function CustomEventsTable() {
               Activate
             </Button>
           </div>
-        ),
+        ) : null,
     },
   ];
 

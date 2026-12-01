@@ -5,9 +5,10 @@ import { createShift } from "@/features/shifts/services/shifts.service";
 
 /** POST /api/shifts/store — create a shift (mirrors legacy `store`). */
 export const POST = apiHandler(async (request: Request) => {
+  /* Creating a shift is Admin on Shifts for a written role; Write only edits. */
   const auth = await authorizeAdminApi(request, {
     module: "shifts",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
 

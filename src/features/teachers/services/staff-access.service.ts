@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ROLE } from "@/config/constants";
+import { can } from "@/server/rbac/access";
 import { activeUserRole } from "@/server/repositories/users.repository";
 import type { AuthUser } from "@/types";
 
@@ -41,4 +42,20 @@ export async function mayGiveRole(
 ): Promise<boolean> {
   if (targetUserId !== null && targetUserId === user.id) return false;
   return user.role === ROLE.SCHOOL_ADMIN;
+}
+
+/**
+ * The status a save may write.
+ *
+ * Activating and deactivating a member of staff is Admin on Staff list; Write
+ * adds and edits. The form always carries a status, so for a written role
+ * without Admin the one on file is kept, whatever the form said.
+ */
+export async function statusToSave(
+  user: AuthUser,
+  wanted: number,
+  onFile: number | null | undefined,
+): Promise<number> {
+  if (user.role !== ROLE.CUSTOM || onFile == null) return wanted;
+  return (await can(user, "staff", "admin")) ? wanted : onFile;
 }

@@ -12,7 +12,7 @@ export const GET = apiHandler(
   async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
     const auth = await authorizeSchoolApi(request, {
       module: "incidents",
-      needed: "write",
+      needed: "admin",
     });
     if (auth.response) return auth.response;
 

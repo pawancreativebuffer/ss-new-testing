@@ -71,8 +71,10 @@ async function requireSchoolUser(
  */
 async function requireSchoolAdmin(
   module: "calendar" | "custom_events" = "calendar",
+  /* Removing is Admin for a written role; adding and changing is Write. */
+  needed: AccessLevel = "write",
 ): Promise<AuthUser | null> {
-  return officeUser(module, "write");
+  return officeUser(module, needed);
 }
 
 function fieldErrorsFrom(
@@ -155,7 +157,7 @@ export async function updateCalendarAction(
 export async function setCalendarStatusAction(
   input: unknown,
 ): Promise<ActionResult> {
-  const user = await requireSchoolAdmin();
+  const user = await requireSchoolAdmin("calendar", "admin");
   if (!user)
     return {
       ok: false,
@@ -179,7 +181,7 @@ export async function setCalendarStatusAction(
 }
 
 export async function deleteCalendarAction(id: number): Promise<ActionResult> {
-  const user = await requireSchoolAdmin();
+  const user = await requireSchoolAdmin("calendar", "admin");
   if (!user)
     return {
       ok: false,
@@ -287,7 +289,7 @@ export async function updateCustomEventAction(
 export async function deleteCustomEventAction(
   id: number,
 ): Promise<ActionResult> {
-  const user = await requireSchoolAdmin("custom_events");
+  const user = await requireSchoolAdmin("custom_events", "admin");
   if (!user)
     return {
       ok: false,
@@ -306,7 +308,7 @@ export async function deleteCustomEventAction(
 export async function restoreCustomEventAction(
   id: number,
 ): Promise<ActionResult> {
-  const user = await requireSchoolAdmin("custom_events");
+  const user = await requireSchoolAdmin("custom_events", "admin");
   if (!user)
     return {
       ok: false,

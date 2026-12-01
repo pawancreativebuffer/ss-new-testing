@@ -161,6 +161,8 @@ export function TasksTable() {
   const [toDelete, setToDelete] = useState<TaskListItem | null>(null);
   /* Changing the goal library is Write on Goal setup for a written role. */
   const canWrite = useCan("goal_setup", "write") ?? true;
+  /* Deleting is Admin on Goal setup for a written role. */
+  const canDelete = useCan("goal_setup", "admin") ?? true;
   const [viewing, setViewing] = useState<TaskListItem | null>(null);
   const [editing, setEditing] = useState<TaskListItem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -250,15 +252,17 @@ export function TasksTable() {
               >
                 <Pencil className="size-4" />
               </Button>
-              <Button
-                variant="soft-danger"
-                size="icon"
-                className="size-8 rounded-chip"
-                title="Delete"
-                onClick={() => setToDelete(r)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="soft-danger"
+                  size="icon"
+                  className="size-8 rounded-chip"
+                  title="Delete"
+                  onClick={() => setToDelete(r)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>

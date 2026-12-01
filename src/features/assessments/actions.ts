@@ -168,7 +168,7 @@ export async function updateSkillAction(
 }
 
 export async function deleteSkillAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await skills.deleteSkill(id, user.id);
   if (!ok)
@@ -265,7 +265,7 @@ export async function updateTaskAction(
 }
 
 export async function deleteTaskAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await tasks.deleteTask(id, user.id);
   if (!ok)

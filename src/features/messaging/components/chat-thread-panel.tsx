@@ -289,6 +289,8 @@ export function ChatThreadPanel({
   const { user } = useAuth();
   /* A written role with Read on Messages reads; sending is Write. */
   const canWrite = useCan("messages", "write") ?? true;
+  /* Deleting a message is Admin on Messages for a written role. */
+  const canDelete = useCan("messages", "admin") ?? true;
   const queryClient = useQueryClient();
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -972,7 +974,7 @@ export function ChatThreadPanel({
                           <Pencil className="size-3.5" />
                         </button>
                       ) : null}
-                      {mine ? (
+                      {mine && canDelete ? (
                         <button
                           type="button"
                           onClick={() => setToDelete(m.id)}

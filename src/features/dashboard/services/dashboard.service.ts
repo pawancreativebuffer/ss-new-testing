@@ -23,6 +23,7 @@ import {
 } from "@/features/attendance/services/attendance.service";
 import { statusLabel } from "@/features/attendance/status";
 import { INCIDENT_STATUS_LABEL } from "@/features/incidents/types";
+import { formatPostMediaUrl } from "@/features/media/services/media.service";
 import { ACCESS, reaches, type AccessLevel } from "@/features/roles/modules";
 import type { AuthUser } from "@/types";
 
@@ -169,6 +170,13 @@ export async function getDashboardData(
   const shownApprovals = approvals.filter((a) =>
     a.type === "media" ? showMedia : showNotes,
   );
+  /* Signed the way the media wall signs them: the bucket is private, so a bare
+     path showed a broken image here while the wall showed the photograph. */
+  const approvalMedia = await Promise.all(
+    shownApprovals.map((a) =>
+      a.type === "media" ? formatPostMediaUrl(a.media_url, a.media_name) : null,
+    ),
+  );
   const shownIncidents = showIncidents ? recentIncidents : [];
   const shownPendingNotes = showNotes ? pendingNotes : 0;
   const shownPendingMedia = showMedia ? pendingMedia : 0;
@@ -233,6 +241,10 @@ export async function getDashboardData(
           /* Who is due in today — a part-timer's day off is not "not in". */
           total: staffSummary.scheduled_today,
           presentToday: staffSummary.present_today,
+          offToday: Math.max(
+            staffSummary.total_staff - staffSummary.scheduled_today,
+            0,
+          ),
           monthly: staffSummary.daily.map((day) => {
             const d = new Date(`${day.date}T00:00:00`);
             return {
@@ -255,19 +267,14 @@ export async function getDashboardData(
       in_time: s.intime,
       out_time: s.outtime,
     })),
-    approvals: shownApprovals.map((a) => ({
+    approvals: shownApprovals.map((a, index) => ({
       id: a.id,
       type: a.type,
       title: a.title,
       description: a.description,
       student: a.student,
       by: a.by,
-      media_url:
-        a.type === "media"
-          ? a.media_url && a.media_name
-            ? uploadUrl(`${a.media_url.replace(/\/+$/, "")}/${a.media_name}`)
-            : (a.media_url ?? uploadUrl(a.media_name))
-          : null,
+      media_url: approvalMedia[index] ?? null,
       attachment_url: a.type === "note" ? uploadUrl(a.file_name) : null,
       created_at: iso(a.created_at),
     })),

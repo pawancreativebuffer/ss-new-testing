@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import type { ExportDataset } from "@/lib/export";
 import { formatDate } from "@/lib/format";
 import { formatTimeLabel } from "@/lib/time";
+import { useCan } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,6 +45,8 @@ import type { AbsentAttendanceItem } from "../types";
 
 export function AbsentAttendanceTable({ tabs }: { tabs?: ReactNode }) {
   const queryClient = useQueryClient();
+  /* Removing a record is Admin on Attendance for a written role. */
+  const canDelete = useCan("student_attendance", "admin") ?? true;
   const [toDelete, setToDelete] = useState<AbsentAttendanceItem | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
@@ -116,7 +119,7 @@ export function AbsentAttendanceTable({ tabs }: { tabs?: ReactNode }) {
       headerClassName: "text-right",
       cellClassName: "text-right",
       cell: (a) =>
-        a.attendance_id ? (
+        a.attendance_id && canDelete ? (
           <Button
             variant="soft-danger"
             size="icon"

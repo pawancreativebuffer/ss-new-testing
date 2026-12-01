@@ -17,9 +17,9 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function NewStaffPage() {
-  /* Adding staff is Write on Staff list for a written role. */
+  /* Adding staff is Admin on Staff list for a written role; Write only edits. */
   const user = await getCurrentUser();
-  if (user?.role === ROLE.CUSTOM && !(await can(user, "staff", "write"))) {
+  if (user?.role === ROLE.CUSTOM && !(await can(user, "staff", "admin"))) {
     redirect(ROUTES.schoolAdmin.staff);
   }
   const options = await staffFormOptions();

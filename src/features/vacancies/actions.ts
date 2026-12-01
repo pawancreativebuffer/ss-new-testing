@@ -85,7 +85,8 @@ export async function saveVacancyAction(
   id: number | null,
   input: unknown,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  /* Editing a job is Write on Jobs; posting a new one is Admin. */
+  const user = await requireOfficeUser(id ? "write" : "admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const parsed = vacancyFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -112,7 +113,7 @@ export async function saveVacancyAction(
 }
 
 export async function deleteVacancyAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await deleteVacancy(id, user.id);
   if (!ok)
@@ -136,7 +137,7 @@ export async function listCandidatesAction(
 }
 
 export async function deleteCandidateAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await deleteCandidate(id);
   if (!ok)

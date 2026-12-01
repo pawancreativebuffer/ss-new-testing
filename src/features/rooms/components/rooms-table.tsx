@@ -53,6 +53,8 @@ export function RoomsTable() {
   const isSchoolAdmin =
     useCan("rooms", "read") ?? OFFICE_ROLES.includes(user?.role as Role);
   const canManage = useCan("rooms", "write") ?? user?.role !== ROLE.TEACHER;
+  /* Deactivating and activating a room is Admin on Rooms for a written role. */
+  const canRemove = useCan("rooms", "admin") ?? user?.role !== ROLE.TEACHER;
 
   const [toDeactivate, setToDeactivate] = useState<RoomListItem | null>(null);
   const [isDeactivating, startDeactivate] = useTransition();
@@ -199,17 +201,19 @@ export function RoomsTable() {
                   >
                     <Pencil className="size-4" />
                   </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setToDeactivate(r)}
-                  >
-                    Deactivate
-                  </Button>
+                  {canRemove ? (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setToDeactivate(r)}
+                    >
+                      Deactivate
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
             </>
-          ) : canManage ? (
+          ) : canRemove ? (
             <Button
               size="sm"
               className="bg-success text-white hover:bg-success/90"
@@ -286,7 +290,7 @@ export function RoomsTable() {
             >
               <History className="size-4" /> History
             </Button>
-            {canManage ? (
+            {canRemove ? (
               <Button render={<Link href={ROUTES.schoolAdmin.roomNew} />}>
                 <Plus className="size-4" /> Add Room
               </Button>

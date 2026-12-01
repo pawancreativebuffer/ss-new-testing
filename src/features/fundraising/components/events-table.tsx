@@ -53,6 +53,8 @@ export function EventsTable({ variant }: { variant: "live" | "past" }) {
   const queryClient = useQueryClient();
   /* Adding and changing events is Write on Fundraising for a written role. */
   const canWrite = useCan("fundraising", "write") ?? true;
+  /* Adding an event and switching one on or off is Admin for a written role. */
+  const canAdmin = useCan("fundraising", "admin") ?? true;
   const isLive = variant === "live";
   const queryKey = ["fundraising-events", variant];
   const [toToggle, setToToggle] = useState<EventListItem | null>(null);
@@ -135,7 +137,7 @@ export function EventsTable({ variant }: { variant: "live" | "past" }) {
           >
             <Eye className="size-4" />
           </Button>
-          {!canWrite ? null : isLive ? (
+          {!canAdmin ? null : isLive ? (
             <Button
               variant="destructive"
               size="sm"
@@ -179,7 +181,7 @@ export function EventsTable({ variant }: { variant: "live" | "past" }) {
         /* On the toolbar with the search, like every other list's own
            action. */
         headerActions={
-          isLive && canWrite ? (
+          isLive && canAdmin ? (
             <Button
               onClick={() =>
                 router.push(ROUTES.schoolAdmin.fundraisingEventNew)

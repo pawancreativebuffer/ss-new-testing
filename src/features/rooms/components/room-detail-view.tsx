@@ -15,8 +15,10 @@ import { useRouter } from "next/navigation";
 import { ClockFading, GraduationCap, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
+import { ROLE } from "@/config/constants";
 import { ROUTES } from "@/config/routes";
 import { getInitials } from "@/lib/format";
+import { useAuth, useCan } from "@/providers/auth-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/shared/ui";
@@ -93,6 +95,9 @@ function Members({
 
 export function RoomDetailView({ room }: { room: RoomDetail }) {
   const router = useRouter();
+  const { user } = useAuth();
+  /* Deactivating and activating a room is Admin on Rooms for a written role. */
+  const canRemove = useCan("rooms", "admin") ?? user?.role !== ROLE.TEACHER;
   const [asking, setAsking] = useState(false);
   const [isPending, start] = useTransition();
 
@@ -150,14 +155,16 @@ export function RoomDetailView({ room }: { room: RoomDetail }) {
 
         {/* Deactivating is reversible, so it is not dressed as a delete — the
             room keeps everything it ever held. */}
-        <Button
-          variant={room.is_active ? "soft-danger" : "soft-success"}
-          className="w-full"
-          disabled={isPending}
-          onClick={() => setAsking(true)}
-        >
-          {room.is_active ? "Deactivate room" : "Activate room"}
-        </Button>
+        {canRemove ? (
+          <Button
+            variant={room.is_active ? "soft-danger" : "soft-success"}
+            className="w-full"
+            disabled={isPending}
+            onClick={() => setAsking(true)}
+          >
+            {room.is_active ? "Deactivate room" : "Activate room"}
+          </Button>
+        ) : null}
       </div>
 
       <ConfirmDialog

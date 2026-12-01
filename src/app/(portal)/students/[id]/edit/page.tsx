@@ -38,8 +38,8 @@ export default async function EditStudentPage({
    */
   const user = await getCurrentUser();
   if (!user || !(await canReadKid(user, kidId))) notFound();
-  /* Editing the record is Admin on Students for a written role. */
-  if (user.role === ROLE.CUSTOM && !(await can(user, "students", "admin"))) {
+  /* Editing the record is Write on Students for a written role. */
+  if (user.role === ROLE.CUSTOM && !(await can(user, "students", "write"))) {
     redirect(ROUTES.schoolAdmin.studentDetail(kidId));
   }
 

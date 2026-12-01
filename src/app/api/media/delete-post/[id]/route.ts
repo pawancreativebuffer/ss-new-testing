@@ -7,7 +7,7 @@ export const DELETE = apiHandler(
   async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
     const auth = await authorizeAnyApi(request, {
       module: "media",
-      needed: "write",
+      needed: "admin",
     });
     if (auth.response) return auth.response;
     const user = auth.user;

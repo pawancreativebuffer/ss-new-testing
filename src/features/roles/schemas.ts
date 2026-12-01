@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { ACCESS, ACCESS_MODULE_KEYS, ROLE_SCOPE } from "./modules";
+import {
+  ACCESS,
+  ACCESS_MODULE_KEYS,
+  fitLevel,
+  moduleByKey,
+  ROLE_SCOPE,
+} from "./modules";
 
 export const roleFormSchema = z.object({
   id: z.coerce.number().int().positive().optional(),
@@ -27,6 +33,16 @@ export const roleFormSchema = z.object({
     .refine(
       (access) => Object.values(access).some((level) => level !== ACCESS.NONE),
       "A role with no access to anything cannot be used.",
+    )
+    /* A level a screen does not offer (Write on the Dashboard) is saved as the
+       nearest one below it. */
+    .transform((access) =>
+      Object.fromEntries(
+        Object.entries(access).map(([key, level]) => [
+          key,
+          fitLevel(moduleByKey(key), level),
+        ]),
+      ),
     ),
 });
 

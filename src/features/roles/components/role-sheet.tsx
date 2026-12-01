@@ -42,6 +42,9 @@ import {
   ACCESS_ORDER,
   accessGroups,
   everything,
+  fitLevel,
+  levelsOf,
+  moduleByKey,
   ROLE_SCOPE,
   ROLE_SCOPE_LABEL,
   type AccessLevel,
@@ -106,8 +109,15 @@ export function RoleSheet({
            app — "assigned" reaches nobody until somebody is assigned. */
         ROLE_SCOPE.ROOMS,
   );
-  const [access, setAccess] = useState<Record<string, AccessLevel>>(
-    source?.access ?? everything(ACCESS.NONE),
+  const [access, setAccess] = useState<Record<string, AccessLevel>>(() =>
+    source?.access
+      ? Object.fromEntries(
+          Object.entries(source.access).map(([key, level]) => [
+            key,
+            fitLevel(moduleByKey(key), level),
+          ]),
+        )
+      : everything(ACCESS.NONE),
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -129,12 +139,6 @@ export function RoleSheet({
     void queryClient.invalidateQueries({ queryKey: ["roles"] });
     onOpenChange(false);
   });
-
-  const setGroup = (keys: string[], level: AccessLevel) =>
-    setAccess((now) => ({
-      ...now,
-      ...Object.fromEntries(keys.map((key) => [key, level])),
-    }));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -200,8 +204,8 @@ export function RoleSheet({
           <div>
             <h3 className="text-sm font-bold">What this role can reach</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Read looks, Write records, Admin also does what the office does —
-              approvals and removals.
+              Read only looks. Write adds and changes. Admin can also delete,
+              and approves where a screen has approvals.
             </p>
           </div>
 
@@ -221,10 +225,6 @@ export function RoleSheet({
           )}
 
           {groups.map(({ group, modules }) => {
-            const keys = modules.map((m) => m.key);
-            const shared = keys.every((k) => access[k] === access[keys[0]!])
-              ? access[keys[0]!]
-              : null;
             return (
               <section
                 key={group}
@@ -234,26 +234,6 @@ export function RoleSheet({
                   <p className="min-w-0 flex-1 text-xs font-bold tracking-wide uppercase">
                     {group}
                   </p>
-                  {readOnly || modules.length < 2 ? null : (
-                    <div className="flex gap-1">
-                      {ACCESS_ORDER.map((level) => (
-                        <button
-                          key={level}
-                          type="button"
-                          title={`Set every screen in ${group} to ${ACCESS_LABEL[level]}`}
-                          onClick={() => setGroup(keys, level)}
-                          className={cn(
-                            "rounded-chip border px-2 py-0.5 text-[11px] font-bold transition-colors",
-                            shared === level
-                              ? TONE[level]
-                              : "border-border bg-background text-muted-foreground hover:bg-muted",
-                          )}
-                        >
-                          {ACCESS_LABEL[level]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
                 <ul className="divide-y divide-border">
                   {modules.map((module) => {
@@ -276,6 +256,9 @@ export function RoleSheet({
                         <div className="flex gap-1">
                           {ACCESS_ORDER.map((level) => {
                             const active = current === level;
+                            /* A level this screen does not offer is left out; the row
+                               stays against the right edge with the others. */
+                            if (!levelsOf(module).includes(level)) return null;
                             return (
                               <button
                                 key={level}

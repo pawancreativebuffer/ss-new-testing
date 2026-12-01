@@ -15,7 +15,6 @@ import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
 
 import { ATTENDANCE_STATUS } from "@/config/constants";
 import type { ExportDataset } from "@/lib/export";
@@ -212,7 +211,7 @@ export function StudentAttendanceTable({
         formatTimeLabel(s.intime) ?? (
           <MarkButton
             show={isOffice}
-            title="Add In-Time"
+            title="Add in-time"
             onClick={() => setTimeTarget({ student: s, mode: "in" })}
           />
         ),
@@ -229,7 +228,7 @@ export function StudentAttendanceTable({
         formatTimeLabel(s.outtime) ?? (
           <MarkButton
             show={isOffice}
-            title="Add Out-Time"
+            title="Add out-time"
             onClick={() => setTimeTarget({ student: s, mode: "out" })}
           />
         ),
@@ -372,16 +371,15 @@ function MarkButton({
   onClick: () => void;
 }) {
   if (!show) return <>—</>;
+  /* Said in words, as on the phone: a bare tick read as "done", not "add". */
   return (
     <Button
       variant="soft-success"
-      size="icon"
-      className="size-8 rounded-chip"
-      title={title}
-      aria-label={title}
+      size="sm"
+      className="rounded-chip whitespace-nowrap"
       onClick={onClick}
     >
-      <CheckCircle2 className="size-4" />
+      {title}
     </Button>
   );
 }

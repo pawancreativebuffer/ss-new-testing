@@ -50,6 +50,8 @@ const JOBS_KEY = ["vacancies"];
 export function VacanciesTable() {
   /* Posting, changing and removing jobs is Write on Jobs for a written role. */
   const canWrite = useCan("jobs", "write") ?? true;
+  /* Deleting is Admin on Jobs & candidates for a written role. */
+  const canDelete = useCan("jobs", "admin") ?? true;
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<VacancyListItem | null>(null);
@@ -145,15 +147,17 @@ export function VacanciesTable() {
               >
                 <Pencil className="size-4" />
               </Button>
-              <Button
-                variant="soft-danger"
-                size="icon"
-                className="size-8 rounded-chip"
-                title="Delete"
-                onClick={() => setToDelete(r)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="soft-danger"
+                  size="icon"
+                  className="size-8 rounded-chip"
+                  title="Delete"
+                  onClick={() => setToDelete(r)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -168,7 +172,7 @@ export function VacanciesTable() {
            action — a button on a line of its own said nothing the toolbar
            could not. */
         headerActions={
-          canWrite ? (
+          canDelete ? (
             <Button onClick={() => setCreating(true)}>
               <Plus className="size-4" /> Post a Job
             </Button>

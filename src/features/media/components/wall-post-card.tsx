@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/providers/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useOnce } from "@/shared/ui";
@@ -60,6 +61,8 @@ export function WallPostCard({
 }) {
   const [page, setPage] = useState(0);
   const [showComments, setShowComments] = useState(false);
+  /* Liking is Write on Media; Read only sees the count. */
+  const canReact = useCan("media", "write") ?? true;
   const [isPending, start] = useTransition();
   const [approve, isApproving] = useOnce(() => onApprove(post));
 
@@ -173,7 +176,14 @@ export function WallPostCard({
           variant="ghost"
           size="sm"
           onClick={() => onLike(post, !post.liked)}
-          aria-label={post.liked ? "Unlike this post" : "Like this post"}
+          disabled={!canReact}
+          aria-label={
+            canReact
+              ? post.liked
+                ? "Unlike this post"
+                : "Like this post"
+              : `${post.like_count} likes`
+          }
         >
           <Heart
             className={cn(

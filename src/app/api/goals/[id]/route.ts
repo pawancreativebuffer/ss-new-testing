@@ -32,7 +32,7 @@ export const POST = apiHandler(
   async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
     const auth = await authorizeAnyApi(request, {
       module: "goal_assessments",
-      needed: "admin",
+      needed: "write",
     });
     if (auth.response) return auth.response;
     const user = auth.user;

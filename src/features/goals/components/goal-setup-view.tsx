@@ -72,6 +72,8 @@ export function GoalSetupView() {
      is Admin. The built-in roles reach this page as the office. */
   const canWrite = useCan("goal_setup", "write") ?? true;
   const canYear = useCan("goal_setup", "admin") ?? true;
+  /* Removing a template is Admin on Goal setup for a written role. */
+  const canDelete = canYear;
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -386,16 +388,18 @@ export function GoalSetupView() {
             >
               <Pencil className="size-4" />
             </Button>
-            <Button
-              variant="soft-danger"
-              size="icon"
-              className="size-8 rounded-chip"
-              title="Remove"
-              aria-label={`Remove ${row.name}`}
-              onClick={() => setToRemove(row)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            {canDelete ? (
+              <Button
+                variant="soft-danger"
+                size="icon"
+                className="size-8 rounded-chip"
+                title="Remove"
+                aria-label={`Remove ${row.name}`}
+                onClick={() => setToRemove(row)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            ) : null}
           </div>
         ) : null,
     },

@@ -18,7 +18,7 @@ async function handle(
 ) {
   const auth = await authorizeSchoolApi(request, {
     module: "seizures",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
 

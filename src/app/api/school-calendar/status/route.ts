@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const POST = apiHandler(async (request: Request) => {
   const auth = await authorizeAdminApi(request, {
     module: "calendar",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
 

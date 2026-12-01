@@ -58,6 +58,8 @@ export function SkillsTable() {
   const [toDelete, setToDelete] = useState<SkillListItem | null>(null);
   /* Changing the types is Write on Goal setup for a written role. */
   const canWrite = useCan("goal_setup", "write") ?? true;
+  /* Deleting is Admin on Goal setup for a written role. */
+  const canDelete = useCan("goal_setup", "admin") ?? true;
 
   const list = usePaginatedList<SkillListItem, Record<string, never>>({
     // No `urlKey` → list state kept in memory only, not mirrored to the URL.
@@ -145,15 +147,17 @@ export function SkillsTable() {
               >
                 <Pencil className="size-4" />
               </Button>
-              <Button
-                variant="soft-danger"
-                size="icon"
-                className="size-8 rounded-chip"
-                title="Delete"
-                onClick={() => setToDelete(r)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="soft-danger"
+                  size="icon"
+                  className="size-8 rounded-chip"
+                  title="Delete"
+                  onClick={() => setToDelete(r)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>

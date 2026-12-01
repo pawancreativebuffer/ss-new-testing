@@ -109,7 +109,7 @@ describe("firstAllowedPath", () => {
         notes: "write",
         rooms: "read",
       }),
-    ).toBe("/notes");
+    ).toBe("/rooms");
   });
 
   it("falls back to settings when the role reaches no page", () => {

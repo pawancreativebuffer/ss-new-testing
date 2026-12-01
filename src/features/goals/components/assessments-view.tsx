@@ -85,6 +85,10 @@ export function AssessmentsView({ role }: { role: Role }) {
      on Assessments. */
   const isOffice =
     useCan("goal_assessments", "admin") ?? role === ROLE.SCHOOL_ADMIN;
+  /* Editing and completing an assessment is Write; making it, duplicating,
+     deactivating, bringing it back and removing it are Admin. */
+  const canEdit =
+    useCan("goal_assessments", "write") ?? role === ROLE.SCHOOL_ADMIN;
 
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<GoalGroupDetail | null>(null);
@@ -871,7 +875,7 @@ export function AssessmentsView({ role }: { role: Role }) {
             ))}
           </div>
 
-          {isOffice && detail ? (
+          {canEdit && detail ? (
             <DialogFooter className="flex-wrap gap-2">
               {detail.status === GOAL_STATUS.ACTIVE ? (
                 <>
@@ -894,20 +898,22 @@ export function AssessmentsView({ role }: { role: Role }) {
                   >
                     <CheckCircle2 className="mr-1 size-4" /> Complete
                   </Button>
-                  <Button
-                    variant="outline"
-                    disabled={isUpdating}
-                    onClick={() =>
-                      update(
-                        { status: GOAL_STATUS.STOPPED },
-                        "Assessment deactivated",
-                      )
-                    }
-                  >
-                    <Pause className="mr-1 size-4" /> Deactivate
-                  </Button>
+                  {isOffice ? (
+                    <Button
+                      variant="outline"
+                      disabled={isUpdating}
+                      onClick={() =>
+                        update(
+                          { status: GOAL_STATUS.STOPPED },
+                          "Assessment deactivated",
+                        )
+                      }
+                    >
+                      <Pause className="mr-1 size-4" /> Deactivate
+                    </Button>
+                  ) : null}
                 </>
-              ) : (
+              ) : isOffice ? (
                 <Button
                   variant="outline"
                   disabled={isUpdating}
@@ -920,13 +926,15 @@ export function AssessmentsView({ role }: { role: Role }) {
                 >
                   <Play className="mr-1 size-4" /> Make active again
                 </Button>
-              )}
-              <Button
-                variant="destructive"
-                onClick={() => setConfirmRemove(true)}
-              >
-                <Trash2 className="mr-1 size-4" /> Remove assessment
-              </Button>
+              ) : null}
+              {isOffice ? (
+                <Button
+                  variant="destructive"
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  <Trash2 className="mr-1 size-4" /> Remove assessment
+                </Button>
+              ) : null}
             </DialogFooter>
           ) : null}
         </DialogContent>

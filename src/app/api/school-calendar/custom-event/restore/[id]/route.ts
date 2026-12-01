@@ -9,7 +9,7 @@ export const POST = apiHandler(
   async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
     const auth = await authorizeAdminApi(request, {
       module: "custom_events",
-      needed: "write",
+      needed: "admin",
     });
     if (auth.response) return auth.response;
 

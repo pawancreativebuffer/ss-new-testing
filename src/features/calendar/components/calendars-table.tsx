@@ -47,6 +47,10 @@ export function CalendarsTable() {
   /* Adding and changing events: the office, or Write on the School calendar. */
   const isSchoolAdmin =
     useCan("calendar", "write") ?? OFFICE_ROLES.includes(user?.role as Role);
+  /* Activating, deactivating and deleting a calendar is Admin on School
+     calendar for a written role. */
+  const canDelete =
+    useCan("calendar", "admin") ?? OFFICE_ROLES.includes(user?.role as Role);
   const queryClient = useQueryClient();
   const [toDelete, setToDelete] = useState<CalendarListItem | null>(null);
 
@@ -129,7 +133,7 @@ export function CalendarsTable() {
       cellClassName: "text-right",
       cell: (c) => (
         <div className="flex items-center justify-end gap-2">
-          {isSchoolAdmin ? (
+          {canDelete ? (
             <Switch
               checked={c.status === 1}
               onCheckedChange={() => onToggleStatus(c)}
@@ -157,15 +161,17 @@ export function CalendarsTable() {
               >
                 <Pencil className="size-4" />
               </Button>
-              <Button
-                variant="soft-danger"
-                size="icon"
-                className="size-8 rounded-chip"
-                title="Delete"
-                onClick={() => setToDelete(c)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="soft-danger"
+                  size="icon"
+                  className="size-8 rounded-chip"
+                  title="Delete"
+                  onClick={() => setToDelete(c)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>

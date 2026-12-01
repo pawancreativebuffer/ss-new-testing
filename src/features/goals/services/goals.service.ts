@@ -1118,7 +1118,12 @@ export async function updateGoalGroup(
   input: { title?: string; status?: number; due_date?: string | null },
   user: AuthUser,
 ): Promise<boolean> {
-  await requireOffice(user, "change an assessment");
+  /* Editing is Write on Assessments; deactivating or bringing one back is
+     Admin. Completing it is part of the work. */
+  await requireOffice(user, "change an assessment", GOAL_ASSESSMENTS, "write");
+  if (input.status !== undefined && input.status !== GOAL_STATUS.COMPLETED) {
+    await requireOffice(user, "deactivate or reactivate an assessment");
+  }
   const row = await repo.findGoalGroup(id);
   if (!row) return false;
   if (user.role === ROLE.CUSTOM) await assertCanRead(Number(row.kid_id), user);
@@ -1726,7 +1731,17 @@ export async function updateStudentGoal(
   input: UpdateStudentGoalInput,
   user: AuthUser,
 ): Promise<boolean> {
-  await requireOffice(user, "change a goal assignment");
+  /* Editing is Write on Assessments; deactivating or bringing one back is
+     Admin. Completing it is part of the work. */
+  await requireOffice(
+    user,
+    "change a goal assignment",
+    GOAL_ASSESSMENTS,
+    "write",
+  );
+  if (input.status !== undefined && input.status !== GOAL_STATUS.COMPLETED) {
+    await requireOffice(user, "deactivate or reactivate a goal");
+  }
   const goal = await repo.findStudentGoal(id);
   if (!goal) return false;
   if (user.role === ROLE.CUSTOM) await assertCanRead(Number(goal.kid_id), user);

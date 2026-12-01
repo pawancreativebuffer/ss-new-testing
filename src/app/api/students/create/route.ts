@@ -20,6 +20,7 @@ import {
  * are given. Legacy allowed any school-portal role, teachers included.
  */
 export const POST = apiHandler(async (request: Request) => {
+  /* A written role enrols with Admin on Students; Write only edits. */
   const auth = await authorizeAdminApi(request, { module: "students" });
   if (auth.response) return auth.response;
 

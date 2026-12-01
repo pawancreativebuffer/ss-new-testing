@@ -142,6 +142,9 @@ export function PayrollTable() {
     useCan("payroll", "read") ?? OFFICE_ROLES.includes(user?.role as Role);
   const canEdit =
     useCan("payroll", "write") ?? OFFICE_ROLES.includes(user?.role as Role);
+  /* Deleting a day or a punch is Admin on Payroll for a written role. */
+  const canDelete =
+    useCan("payroll", "admin") ?? OFFICE_ROLES.includes(user?.role as Role);
 
   const [detail, setDetail] = useState<PayrollItem | null>(null);
   const [editingPunch, setEditingPunch] = useState<PayrollDetailRow | null>(
@@ -368,7 +371,9 @@ export function PayrollTable() {
           >
             <Eye className="size-4" />
           </Button>
-          {canEdit ? (
+          {/* A day with no record has nothing to edit or delete; it is added
+              from "Add Payroll". */}
+          {canEdit && p.checkin ? (
             <>
               <Button
                 variant="soft-success"
@@ -380,15 +385,17 @@ export function PayrollTable() {
               >
                 <Pencil className="size-4" />
               </Button>
-              <Button
-                variant="soft-danger"
-                size="icon"
-                className="size-8 rounded-chip"
-                title="Delete Day"
-                onClick={() => setToDelete(p)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="soft-danger"
+                  size="icon"
+                  className="size-8 rounded-chip"
+                  title="Delete Day"
+                  onClick={() => setToDelete(p)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              ) : null}
             </>
           ) : null}
           {/*
@@ -513,12 +520,13 @@ export function PayrollTable() {
    * The school admin's alone, as on the old portal; the server refuses anyone
    * else.
    */
-  const addButton = canEdit ? (
+  /* Adding is Admin on Payroll for a written role; Write only edits. */
+  const addButton = canDelete ? (
     <Button onClick={() => setAddOpen(true)}>
       <Plus className="size-4" /> Add Payroll
     </Button>
   ) : null;
-  const addDialog = canEdit ? (
+  const addDialog = canDelete ? (
     <AddPayrollDialog
       open={addOpen}
       onOpenChange={setAddOpen}
@@ -583,6 +591,7 @@ export function PayrollTable() {
       <PayrollDetailDialog
         row={detail}
         isSchoolAdmin={canEdit}
+        canDelete={canDelete}
         open={detail !== null}
         onOpenChange={(open) => !open && setDetail(null)}
       />

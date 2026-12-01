@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { htmlToPlainText } from "@/lib/format";
 import { uploadFailure, uploadToS3 } from "@/lib/upload";
+import { useCan } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -267,6 +268,8 @@ export function EventForm({
    * One question, two kinds of answer: a named slot on the event, or one of the
    * sponsors' images.
    */
+  /* Deleting a sponsor's image is Admin on Fundraising for a written role. */
+  const canDeleteSponsored = useCan("fundraising", "admin") ?? true;
   const [toRemove, setToRemove] = useState<
     | { kind: "single"; field: EventImageField }
     | { kind: "sponsored"; id: number }
@@ -471,8 +474,10 @@ export function EventForm({
                     key={img.id}
                     url={img.url}
                     alt="Sponsor logo"
-                    onRemove={() =>
-                      setToRemove({ kind: "sponsored", id: img.id })
+                    onRemove={
+                      canDeleteSponsored
+                        ? () => setToRemove({ kind: "sponsored", id: img.id })
+                        : undefined
                     }
                   />
                 ) : null,

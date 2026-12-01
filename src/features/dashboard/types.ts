@@ -64,6 +64,8 @@ export interface StaffAttendanceSummary {
   /** Staff on the books — the roster the day is read against. */
   total: number;
   presentToday: number;
+  /** On the books but not due in today — a part-timer's day off. */
+  offToday?: number;
   monthly: AttendancePoint[];
   /**
    * Set for a teacher: the card is their own month — days signed in and

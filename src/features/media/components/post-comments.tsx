@@ -14,6 +14,7 @@ import { CornerDownRight, Heart, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { getInitials } from "@/lib/format";
+import { useCan } from "@/providers/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,10 @@ import { threadComments } from "../comment-thread";
 import type { PostCommentItem } from "../types";
 
 export function PostComments({ postId }: { postId: number }) {
+  /* Deleting a comment is Admin on Media for a written role. */
+  const canDelete = useCan("media", "admin") ?? true;
+  /* Commenting, replying and liking are Write on Media; Read only reads. */
+  const canWrite = useCan("media", "write") ?? true;
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   /* A comment is somebody's words; the bin asks before taking them. */
@@ -119,9 +124,10 @@ export function PostComments({ postId }: { postId: number }) {
             <li key={c.id}>
               <Row
                 comment={c}
-                onReply={() => setReplyTo(c)}
+                onReply={canWrite ? () => setReplyTo(c) : undefined}
+                canLike={canWrite}
                 onLike={() => like(c.id)}
-                onDelete={() => setToDelete(c.id)}
+                onDelete={canDelete ? () => setToDelete(c.id) : undefined}
               />
               {/* Answers sit under what they answer, indented by the width of
                   an avatar so the thread reads down the page. */}
@@ -129,8 +135,11 @@ export function PostComments({ postId }: { postId: number }) {
                 <div key={reply.id} className="mt-2 pl-9">
                   <Row
                     comment={reply}
+                    canLike={canWrite}
                     onLike={() => like(reply.id)}
-                    onDelete={() => setToDelete(reply.id)}
+                    onDelete={
+                      canDelete ? () => setToDelete(reply.id) : undefined
+                    }
                   />
                 </div>
               ))}
@@ -139,7 +148,7 @@ export function PostComments({ postId }: { postId: number }) {
         </ul>
       )}
 
-      {replyTo ? (
+      {canWrite && replyTo ? (
         <div className="flex items-center gap-2 rounded-control bg-muted px-3 py-2">
           <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
@@ -156,26 +165,28 @@ export function PostComments({ postId }: { postId: number }) {
         </div>
       ) : null}
 
-      <div className="flex items-center gap-2">
-        <Input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={
-            replyTo
-              ? `Reply to ${replyTo.user_name ?? "this comment"}…`
-              : "Write a comment…"
-          }
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-        />
-        <Button
-          size="icon"
-          variant="destructive"
-          onClick={submit}
-          disabled={isPending || !text.trim()}
-        >
-          <Send className="size-4" />
-        </Button>
-      </div>
+      {canWrite ? (
+        <div className="flex items-center gap-2">
+          <Input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={
+              replyTo
+                ? `Reply to ${replyTo.user_name ?? "this comment"}…`
+                : "Write a comment…"
+            }
+            onKeyDown={(e) => e.key === "Enter" && submit()}
+          />
+          <Button
+            size="icon"
+            variant="destructive"
+            onClick={submit}
+            disabled={isPending || !text.trim()}
+          >
+            <Send className="size-4" />
+          </Button>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={toDelete !== null}
@@ -202,13 +213,17 @@ export function PostComments({ postId }: { postId: number }) {
 function Row({
   comment,
   onReply,
+  canLike,
   onLike,
   onDelete,
 }: {
   comment: PostCommentItem;
   onReply?: () => void;
+  /** False for Read on Media: the count shows, the heart does nothing. */
+  canLike: boolean;
   onLike: () => void;
-  onDelete: () => void;
+  /** Left out when this person may not delete the comment. */
+  onDelete?: () => void;
 }) {
   return (
     <div className="flex items-start gap-2">
@@ -229,8 +244,9 @@ function Row({
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <button
             type="button"
-            className="inline-flex items-center gap-1"
+            className="inline-flex items-center gap-1 disabled:opacity-40"
             onClick={onLike}
+            disabled={!canLike}
           >
             <Heart
               className={
@@ -250,13 +266,15 @@ function Row({
               <CornerDownRight className="size-3.5" /> Reply
             </button>
           ) : null}
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 hover:text-destructive"
-            onClick={onDelete}
-          >
-            <Trash2 className="size-3.5" /> Delete
-          </button>
+          {onDelete ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 hover:text-destructive"
+              onClick={onDelete}
+            >
+              <Trash2 className="size-3.5" /> Delete
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

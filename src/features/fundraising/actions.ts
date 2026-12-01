@@ -11,6 +11,7 @@ import { fileOrKey } from "@/server/http";
 import { officeUser, staffUser } from "@/server/rbac/guards";
 import type { PageResult } from "@/server/repositories/_shared";
 import { takeUploadedKey } from "@/server/storage/uploads";
+import type { AccessLevel } from "@/features/roles/modules";
 import type { AuthUser } from "@/types";
 
 import { eventFormSchema, eventImageFieldSchema } from "./schemas";
@@ -53,10 +54,13 @@ async function requireSchoolUser(): Promise<AuthUser | null> {
  * two event lists are left as they were: those events are published on the
  * public website anyway.
  */
-async function requireOfficeUser(): Promise<AuthUser | null> {
+async function requireOfficeUser(
+  /* Removing is Admin for a written role; adding and changing is Write. */
+  needed: AccessLevel = "write",
+): Promise<AuthUser | null> {
   /* The office — or a written role with Write on Fundraising. The donations
      list, being donors' details, asks the same. */
-  return officeUser("fundraising", "write");
+  return officeUser("fundraising", needed);
 }
 
 /** What a teacher is told when they reach for fundraising. */
@@ -126,7 +130,8 @@ export async function saveEventAction(
   id: number | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  /* Editing an event is Write on Fundraising; a new one is Admin. */
+  const user = await requireOfficeUser(id ? "write" : "admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
 
   let raw: unknown;
@@ -193,7 +198,7 @@ export async function setEventStatusAction(
   id: number,
   status: number,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await setEventStatus(id, status, user.id);
   if (!ok)
@@ -231,7 +236,7 @@ export async function clearEventImageAction(
 export async function deleteSponsoredImageAction(
   imageId: number,
 ): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   await deleteSponsoredImage(imageId);
   return { ok: true };

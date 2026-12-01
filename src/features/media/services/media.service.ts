@@ -696,7 +696,7 @@ export async function listPosts(
  * posted. All three are reduced to a key here, and the key is signed fresh on
  * every read — the only shape that cannot go stale.
  */
-async function formatPostMediaUrl(
+export async function formatPostMediaUrl(
   mediaUrl: string | null | undefined,
   mediaName: string | null | undefined,
 ): Promise<string | null> {

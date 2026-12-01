@@ -75,8 +75,10 @@ const GENDER_OPTIONS = [
 export function TeachersTable() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  /* Changing staff: the office, or Write on Staff list. Removing them: Admin. */
+  /* Changing staff: the office, or Write on Staff list. Adding and removing
+     them: Admin. */
   const canEdit = useCan("staff", "write") ?? user?.role === ROLE.SCHOOL_ADMIN;
+  const canAdd = useCan("staff", "admin") ?? user?.role === ROLE.SCHOOL_ADMIN;
   const canDelete =
     useCan("staff", "admin") ?? OFFICE_ROLES.includes(user?.role as Role);
 
@@ -312,7 +314,7 @@ export function TeachersTable() {
         exportData={exportData}
         headerActions={
           <>
-            {canEdit ? (
+            {canAdd ? (
               <Button render={<Link href={ROUTES.schoolAdmin.staffNew} />}>
                 <Plus className="size-4" /> Add Staff
               </Button>

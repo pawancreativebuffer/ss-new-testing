@@ -104,15 +104,17 @@ const STAFF = "staff_attendance";
 async function mayUseAttendanceRow(
   user: AuthUser,
   attendanceId: number,
+  /* Removing a row is Admin for a written role; changing it is Write. */
+  needed: AccessLevel = "write",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const kidId = await attendanceKidId(attendanceId);
   if (kidId == null) {
-    return (await officeCan(user, STAFF, "write"))
+    return (await officeCan(user, STAFF, needed))
       ? { ok: true }
       : { ok: false, error: STAFF_DAY_IS_OFFICES };
   }
   /* A written role changes a child's day only with Write on attendance. */
-  if (user.role === ROLE.CUSTOM && !(await can(user, STUDENTS, "write"))) {
+  if (user.role === ROLE.CUSTOM && !(await can(user, STUDENTS, needed))) {
     return { ok: false, error: NOT_YOUR_STUDENT };
   }
   return (await canReadKid(user, kidId, STUDENTS))
@@ -595,7 +597,7 @@ export async function deleteAttendanceAction(
       ok: false,
       error: "Your session has expired. Please sign in again.",
     };
-  const allowed = await mayUseAttendanceRow(user, id);
+  const allowed = await mayUseAttendanceRow(user, id, "admin");
   if (!allowed.ok) return { ok: false, error: allowed.error };
   const ok = await deleteAttendance(id, user.id);
   if (!ok)

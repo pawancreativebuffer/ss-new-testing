@@ -216,7 +216,7 @@ export async function changeNoteStatusAction(
 }
 
 export async function deleteNoteAction(id: number): Promise<ActionResult> {
-  const user = await requireSchoolUser("write");
+  const user = await requireSchoolUser("admin");
   if (!user)
     return {
       ok: false,

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { ExportDataset } from "@/lib/export";
 import { formatDate } from "@/lib/format";
 import { formatTimeLabel } from "@/lib/time";
+import { useCan } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +43,8 @@ import type { TeacherAttendanceItem } from "../types";
 
 export function TeacherAttendanceTable() {
   const queryClient = useQueryClient();
+  /* Removing a punch is Admin on Staff attendance for a written role. */
+  const canDelete = useCan("staff_attendance", "admin") ?? true;
   const [toDelete, setToDelete] = useState<TeacherAttendanceItem | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
@@ -132,17 +135,20 @@ export function TeacherAttendanceTable() {
       header: "Action",
       headerClassName: "text-right",
       cellClassName: "text-right",
-      cell: (t) => (
-        <Button
-          variant="soft-danger"
-          size="icon"
-          className="size-8 rounded-chip"
-          title="Delete"
-          onClick={() => setToDelete(t)}
-        >
-          <Trash2 className="size-4" />
-        </Button>
-      ),
+      cell: (t) =>
+        canDelete ? (
+          <Button
+            variant="soft-danger"
+            size="icon"
+            className="size-8 rounded-chip"
+            title="Delete"
+            onClick={() => setToDelete(t)}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
     },
   ];
 

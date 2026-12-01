@@ -94,6 +94,9 @@ export function StudentsTable({
    */
   const isOffice =
     useCan("students", "admin") ?? OFFICE_ROLES.includes(user?.role as Role);
+  /* The pencil: Write on Students edits; adding and removing stay Admin. */
+  const canEditRecord =
+    useCan("students", "write") ?? OFFICE_ROLES.includes(user?.role as Role);
 
   /* The medication log is Medications & physicians, its own module. */
   const seesCare = useCan("student_health", "read") ?? true;
@@ -294,7 +297,7 @@ export function StudentsTable({
           >
             <Eye className="size-4" />
           </Button>
-          {isOffice ? (
+          {canEditRecord ? (
             <Button
               variant="soft-success"
               size="icon"

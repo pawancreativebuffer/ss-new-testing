@@ -108,6 +108,8 @@ export function IncidentsTable({
   const isAdmin =
     useCan("incidents", "admin") ?? user?.role === ROLE.SCHOOL_ADMIN;
   const canWrite = useCan("incidents", "write") ?? true;
+  /* Deleting a report is Admin on Incidents for a written role. */
+  const canDelete = useCan("incidents", "admin") ?? true;
 
   const [creating, setCreating] = useState(false);
   const [toApprove, setToApprove] = useState<IncidentListItem | null>(null);
@@ -302,7 +304,7 @@ export function IncidentsTable({
               rule the server applies, and the same one the detail page and the
               app's "Delete report" button have always offered. Every row a
               teacher is shown here is already one of their own rooms'. */}
-          {canWrite ? (
+          {canDelete ? (
             <Button
               variant="soft-danger"
               size="icon"

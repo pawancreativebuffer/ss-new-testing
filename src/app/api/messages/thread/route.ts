@@ -157,7 +157,7 @@ export const PATCH = apiHandler(async (request: Request) => {
 export const DELETE = apiHandler(async (request: Request) => {
   const auth = await authorizeAnyApi(request, {
     module: "messages",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
   const user = auth.user;

@@ -188,7 +188,7 @@ export async function deleteSeizureAction(
   id: number,
   kidId?: number,
 ): Promise<ActionResult> {
-  const user = await requireSchoolUser("seizures", "write");
+  const user = await requireSchoolUser("seizures", "admin");
   if (!user)
     return {
       ok: false,

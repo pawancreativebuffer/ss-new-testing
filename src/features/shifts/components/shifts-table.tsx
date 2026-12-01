@@ -132,6 +132,9 @@ export function ShiftsTable() {
   const isSchoolAdmin =
     useCan("shifts", "read") ?? OFFICE_ROLES.includes(user?.role as Role);
   const canManage = useCan("shifts", "write") ?? user?.role !== ROLE.TEACHER;
+  /* Deleting, deactivating and activating is Admin on Shifts for a written
+     role. */
+  const canRemove = useCan("shifts", "admin") ?? user?.role !== ROLE.TEACHER;
 
   const [toDeactivate, setToDeactivate] = useState<ShiftListItem | null>(null);
   const [toDelete, setToDelete] = useState<ShiftListItem | null>(null);
@@ -280,26 +283,30 @@ export function ShiftsTable() {
                   >
                     <Pencil className="size-4" />
                   </Button>
-                  <Button
-                    variant="soft-danger"
-                    size="icon"
-                    className="size-8 rounded-chip"
-                    title="Delete"
-                    onClick={() => setToDelete(s)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setToDeactivate(s)}
-                  >
-                    Deactivate
-                  </Button>
+                  {canRemove ? (
+                    <>
+                      <Button
+                        variant="soft-danger"
+                        size="icon"
+                        className="size-8 rounded-chip"
+                        title="Delete"
+                        onClick={() => setToDelete(s)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setToDeactivate(s)}
+                      >
+                        Deactivate
+                      </Button>
+                    </>
+                  ) : null}
                 </>
               ) : null}
             </>
-          ) : canManage ? (
+          ) : canRemove ? (
             <Button
               size="sm"
               className="bg-success text-white hover:bg-success/90"
@@ -366,7 +373,7 @@ export function ShiftsTable() {
         pageSize={list.pageSize}
         onPageSizeChange={list.setPageSize}
         headerActions={
-          canManage ? (
+          canRemove ? (
             <Button render={<Link href={ROUTES.schoolAdmin.shiftNew} />}>
               <Plus className="size-4" /> Add Shift
             </Button>

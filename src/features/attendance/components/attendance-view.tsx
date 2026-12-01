@@ -44,10 +44,10 @@ function normalizeTab(tab: string | undefined): AttendanceTab | undefined {
 export function AttendanceView({ initialTab }: { initialTab?: string }) {
   const { user } = useAuth();
   const isTeacher = user?.role === ROLE.TEACHER;
-  /* Marking a child in, out or absent here: the office, or a written role
-     with Admin on attendance. Write is a teacher's level, and a teacher takes
-     the register on the phone, not on this page. */
-  const canMark = useCan("student_attendance", "admin") ?? !isTeacher;
+  /* Adding a child's in and out time here: the office, or a written role with
+     Write on attendance. A built-in teacher takes the register on the phone,
+     not on this page. */
+  const canMark = useCan("student_attendance", "write") ?? !isTeacher;
   /* Marking a child absent is a teacher's too, for their own room — Write on
      attendance for a written role. Times stay the office's. */
   const canMarkAbsent = useCan("student_attendance", "write") ?? true;

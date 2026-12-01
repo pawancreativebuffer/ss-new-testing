@@ -165,6 +165,8 @@ export function IncidentDetailView({ incident }: { incident: IncidentDetail }) {
   const isAdmin =
     useCan("incidents", "admin") ?? user?.role === ROLE.SCHOOL_ADMIN;
   const canWrite = useCan("incidents", "write") ?? true;
+  /* Deleting a report is Admin on Incidents for a written role. */
+  const canDelete = useCan("incidents", "admin") ?? true;
 
   const [approveOpen, setApproveOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -407,7 +409,7 @@ export function IncidentDetailView({ incident }: { incident: IncidentDetail }) {
         </div>
       ) : null}
 
-      {canWrite ? (
+      {canDelete ? (
         <Button
           variant="destructive"
           className="w-full"

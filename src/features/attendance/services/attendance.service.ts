@@ -27,8 +27,14 @@ import { pageResult, type PageResult } from "@/server/repositories/_shared";
 import * as repo from "@/server/repositories/attendance.repository";
 import * as dashboardRepo from "@/server/repositories/dashboard.repository";
 import * as questionsRepo from "@/server/repositories/questionnaires.repository";
+import * as recipients from "@/server/repositories/recipients.repository";
 import * as studentsRepo from "@/server/repositories/students.repository";
 import { saveUpload, type Uploadable } from "@/server/storage";
+import {
+  SCREEN,
+  screenData,
+} from "@/features/notifications/lib/notification-screens";
+import { notify } from "@/features/notifications/services/notifications.service";
 import {
   attendsOn,
   isoWeekday,
@@ -509,6 +515,56 @@ export async function teacherAttendanceSummary(query: {
 
 /* ----------------------------------- writes ---------------------------------- */
 
+/**
+ * Tells a child's parents that the school signed the child in or out.
+ *
+ * A parent who drops off at the gate signs for it themselves; when the office or
+ * a teacher marks it instead, the parent hears nothing unless told. The legacy
+ * dashboard pushed this to every parent of the child, naming who did it and the
+ * time recorded, and opened the child's sessions on tap - this does the same.
+ */
+async function notifyParentsOfMark(
+  kidId: number,
+  action: "drop" | "pick",
+  at: string | null,
+  actorId: number | null,
+): Promise<void> {
+  try {
+    const [parentIds, name, actorNames] = await Promise.all([
+      recipients.allParentUserIdsForKid(kidId),
+      recipients.kidName(kidId),
+      recipients.userNamesByIds([actorId]),
+    ]);
+    if (parentIds.length === 0) return;
+
+    const student = name ?? "Your child";
+    const actor = (actorId ? actorNames.get(actorId) : null) ?? "the school";
+    const time = formatClock(at);
+
+    const title =
+      action === "drop" ? "Student signed in" : "Student signed out";
+    const body = `${student} was signed ${
+      action === "drop" ? "in" : "out"
+    } by ${actor}${time ? ` at ${time}` : ""}.`;
+
+    await notify({
+      receiverUserIds: parentIds,
+      title,
+      body,
+      studentId: kidId,
+      data: {
+        type: "attendance",
+        action,
+        ...screenData(SCREEN.studentSessions(kidId, name)),
+      },
+      senderUserId: actorId,
+    });
+  } catch (err) {
+    // A missed notification does not make the attendance wrong - so just log.
+    console.error("[attendance] parent notify failed", err);
+  }
+}
+
 export async function markStudentAttendance(
   input: MarkStudentInput,
   actorId: number | null,
@@ -560,6 +616,14 @@ export async function markStudentAttendance(
         ),
       },
     });
+    if (update.outtime) {
+      void notifyParentsOfMark(
+        input.student_id,
+        "pick",
+        update.outtime,
+        actorId,
+      );
+    }
     return Number(existing.id);
   }
 
@@ -587,6 +651,10 @@ export async function markStudentAttendance(
         ),
       },
     });
+    // Only a first sign-in is news to the parent; moving a time is a correction.
+    if (!existing.intime && intimeStr) {
+      void notifyParentsOfMark(input.student_id, "drop", intimeStr, actorId);
+    }
     return Number(existing.id);
   }
 
@@ -618,6 +686,12 @@ export async function markStudentAttendance(
     modelId: id,
     action: "created",
   });
+  if (intimeStr) {
+    void notifyParentsOfMark(input.student_id, "drop", intimeStr, actorId);
+  }
+  if (outtimeStr) {
+    void notifyParentsOfMark(input.student_id, "pick", outtimeStr, actorId);
+  }
   return id;
 }
 

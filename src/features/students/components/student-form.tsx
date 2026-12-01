@@ -447,7 +447,8 @@ function RowCard({
   /** What is wrong with this row, said under it. */
   error?: string;
   onEdit: () => void;
-  onRemove: () => void;
+  /** Left out when this person may not remove the row. */
+  onRemove?: () => void;
 }) {
   return (
     <div className="space-y-1.5">
@@ -471,16 +472,18 @@ function RowCard({
         >
           <Pencil className="size-4" />
         </Button>
-        <Button
-          type="button"
-          variant="soft-danger"
-          size="icon"
-          className="size-8 rounded-chip"
-          title={`Remove ${title}`}
-          onClick={onRemove}
-        >
-          <Trash2 className="size-4" />
-        </Button>
+        {onRemove ? (
+          <Button
+            type="button"
+            variant="soft-danger"
+            size="icon"
+            className="size-8 rounded-chip"
+            title={`Remove ${title}`}
+            onClick={onRemove}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        ) : null}
       </div>
       <FieldError>{error}</FieldError>
     </div>
@@ -625,6 +628,14 @@ export function StudentForm({
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>("students");
   const seesCare = useCan("student_health", "read") ?? true;
+  /* Removing a parent already on file is Admin on Students or on Parents;
+     Write adds and corrects. A new record's form removes freely. */
+  const runsStudents = useCan("students", "admin") ?? true;
+  const runsParents = useCan("parents", "admin") ?? false;
+  const canRemoveParents = mode === "create" || runsStudents || runsParents;
+  /* The same for a medication or physician: Admin on that module. */
+  const runsCare = useCan("student_health", "admin") ?? true;
+  const canRemoveCare = mode === "create" || runsCare;
   /* Which row of a care list is open in its panel — the app's own way of
      writing one: a sheet per entry, not six inputs in the page. */
   const [editMedication, setEditMedication] = useState<number | "new" | null>(
@@ -1016,7 +1027,11 @@ export function StudentForm({
                       }
                       error={rowError(form.formState.errors.guardians, index)}
                       onEdit={() => setEditParent(index)}
-                      onRemove={() => guardians.remove(index)}
+                      onRemove={
+                        canRemoveParents
+                          ? () => guardians.remove(index)
+                          : undefined
+                      }
                     />
                   );
                 })}
@@ -1205,7 +1220,11 @@ export function StudentForm({
                               .join(" · ") || "No details yet"
                           }
                           onEdit={() => setEditMedication(index)}
-                          onRemove={() => medications.remove(index)}
+                          onRemove={
+                            canRemoveCare
+                              ? () => medications.remove(index)
+                              : undefined
+                          }
                         />
                       );
                     })}
@@ -1255,7 +1274,11 @@ export function StudentForm({
                             index,
                           )}
                           onEdit={() => setEditPhysician(index)}
-                          onRemove={() => physicians.remove(index)}
+                          onRemove={
+                            canRemoveCare
+                              ? () => physicians.remove(index)
+                              : undefined
+                          }
                         />
                       );
                     })}

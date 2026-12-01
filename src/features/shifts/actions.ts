@@ -11,6 +11,7 @@ import type { ZodError } from "zod";
 import { ROUTES } from "@/config/routes";
 import { officeUser, staffUser } from "@/server/rbac/guards";
 import type { PageResult } from "@/server/repositories/_shared";
+import type { AccessLevel } from "@/features/roles/modules";
 import type { AuthUser } from "@/types";
 
 import {
@@ -48,9 +49,12 @@ async function requireSchoolUser(): Promise<AuthUser | null> {
  * a teacher. Reading a shift is left where it was: a member of staff is shown
  * the shift they are on.
  */
-async function requireOfficeUser(): Promise<AuthUser | null> {
+async function requireOfficeUser(
+  /* Deactivating, restoring and deleting is Admin for a written role. */
+  needed: AccessLevel = "write",
+): Promise<AuthUser | null> {
   /* The office — or a written role with Write on Shifts. */
-  return officeUser("shifts", "write");
+  return officeUser("shifts", needed);
 }
 
 /** What a teacher is told when they reach for the timetable. */
@@ -94,7 +98,7 @@ export async function exportShiftsAction(
 }
 
 export async function createShiftAction(input: unknown): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const parsed = shiftFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -135,7 +139,7 @@ export async function updateShiftAction(
 }
 
 export async function deactivateShiftAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await deactivateShift(id, user.id);
   if (!ok)
@@ -148,7 +152,7 @@ export async function deactivateShiftAction(id: number): Promise<ActionResult> {
 }
 
 export async function activateShiftAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await restoreShift(id, user.id);
   if (!ok)
@@ -161,7 +165,7 @@ export async function activateShiftAction(id: number): Promise<ActionResult> {
 }
 
 export async function deleteShiftAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser();
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const result = await deleteShift(id, user.id);
   if (!result.ok) return { ok: false, error: result.error };

@@ -117,7 +117,8 @@ export async function exportRoomsAction(
 }
 
 export async function createRoomAction(input: unknown): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  /* Creating is Admin on Rooms for a written role; Write edits and assigns. */
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const parsed = parse(input);
   if (!parsed.ok) return parsed;
@@ -191,7 +192,7 @@ export async function setRoomMembersAction(
 }
 
 export async function deactivateRoomAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await deactivateRoom(id, user.id);
   if (!ok)
@@ -204,7 +205,7 @@ export async function deactivateRoomAction(id: number): Promise<ActionResult> {
 }
 
 export async function activateRoomAction(id: number): Promise<ActionResult> {
-  const user = await requireOfficeUser("write");
+  const user = await requireOfficeUser("admin");
   if (!user) return { ok: false, error: OFFICE_ONLY };
   const ok = await activateRoom(id, user.id);
   if (!ok)

@@ -50,6 +50,8 @@ export function CandidatesTable({
 }) {
   /* Removing an application is Write on Jobs for a written role. */
   const canWrite = useCan("jobs", "write") ?? true;
+  /* Deleting is Admin on Jobs & candidates for a written role. */
+  const canDelete = useCan("jobs", "admin") ?? true;
   const queryClient = useQueryClient();
   const queryKey = ["candidates", jobId ?? "all"];
   const [toDelete, setToDelete] = useState<CandidateListItem | null>(null);
@@ -147,7 +149,7 @@ export function CandidatesTable({
           >
             <Paperclip className="size-4" />
           </Button>
-          {canWrite ? (
+          {canDelete ? (
             <Button
               variant="soft-danger"
               size="icon"
@@ -263,7 +265,7 @@ export function CandidatesTable({
                     >
                       <Paperclip className="size-4" />
                     </Button>
-                    {canWrite ? (
+                    {canDelete ? (
                       <Button
                         variant="soft-danger"
                         size="icon"

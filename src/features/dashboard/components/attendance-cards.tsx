@@ -30,12 +30,14 @@ function Stat({
   label: string;
   value: number;
   href: string;
-  tone: "success" | "danger";
+  tone: "success" | "danger" | "neutral";
 }) {
   const chip =
     tone === "success"
       ? "border-success/50 bg-success-soft/40 text-success-foreground"
-      : "border-danger/50 bg-danger-soft/40 text-danger-foreground";
+      : tone === "danger"
+        ? "border-danger/50 bg-danger-soft/40 text-danger-foreground"
+        : "border-border bg-muted/50 text-muted-foreground";
   return (
     <Link
       href={href}
@@ -225,6 +227,13 @@ export function AttendanceCards({
             value={staffNotIn}
             tone="danger"
             href={`${ROUTES.schoolAdmin.staffAttendance}?view=absent`}
+          />
+          {/* Rostered but not due today, so the three add up to the staff. */}
+          <Stat
+            label="Off today"
+            value={staff.offToday ?? 0}
+            tone="neutral"
+            href={ROUTES.schoolAdmin.staffAttendance}
           />
         </AttendanceCard>
       )}

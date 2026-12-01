@@ -18,9 +18,10 @@ import { createTeacher } from "@/features/teachers/services/teachers.service";
  * could create staff but never give them a face.
  */
 export const POST = apiHandler(async (request: Request) => {
+  /* Adding staff is Admin on Staff list for a written role; Write only edits. */
   const auth = await authorizeAdminApi(request, {
     module: "staff",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
 

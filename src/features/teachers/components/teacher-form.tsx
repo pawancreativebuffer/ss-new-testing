@@ -386,6 +386,10 @@ export function TeacherForm({
   const canGiveRole = useAuth().user?.role === ROLE.SCHOOL_ADMIN;
   /* Pay is Payroll's; without it the pay on file is left as it is. */
   const seesPay = useCan("payroll", "read") ?? true;
+  /* Activating and deactivating is Admin on Staff list; Write adds and edits.
+     A new member of staff still starts with a status. */
+  const runsStaff = useCan("staff", "admin") ?? true;
+  const changesStatus = mode === "create" || runsStaff;
   /* The role they work under — "0" is built-in Staff. */
   const [accessRoleId, setAccessRoleId] = useState<string>(
     String(initial?.access_role_id ?? 0),
@@ -754,12 +758,14 @@ export function TeacherForm({
               label="Shift effective from"
               type="date"
             />
-            <SelectField
-              form={form}
-              name="status"
-              label="Status"
-              options={STATUS_OPTIONS}
-            />
+            {changesStatus ? (
+              <SelectField
+                form={form}
+                name="status"
+                label="Status"
+                options={STATUS_OPTIONS}
+              />
+            ) : null}
           </div>
         </FormSection>
 

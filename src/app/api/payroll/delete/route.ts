@@ -11,10 +11,10 @@ import { deletePayrollDay } from "@/features/payroll/services/payroll.service";
 export const POST = apiHandler(async (request: Request) => {
   const auth = await authorizeSchoolApi(request, {
     module: "payroll",
-    needed: "write",
+    needed: "admin",
   });
   if (auth.response) return auth.response;
-  /* A written role has passed with Write on Payroll above. */
+  /* A written role has passed with Admin on Payroll above. */
   if (
     auth.user.role !== ROLE.CUSTOM &&
     !OFFICE_ROLES.includes(auth.user.role as Role)

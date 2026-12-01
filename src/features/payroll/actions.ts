@@ -14,6 +14,7 @@ import { fileOrKey } from "@/server/http";
 import { officeCan } from "@/server/rbac/access";
 import { staffUser } from "@/server/rbac/guards";
 import type { PageResult } from "@/server/repositories/_shared";
+import type { AccessLevel } from "@/features/roles/modules";
 import type { AuthUser } from "@/types";
 
 import {
@@ -62,10 +63,14 @@ async function requireSchoolUser(): Promise<AuthUser | null> {
 }
 
 /** Changing pay: the office, or a written role with Write on Payroll. */
-async function changesPayroll(user: AuthUser): Promise<boolean> {
+async function changesPayroll(
+  user: AuthUser,
+  /* Deleting is Admin for a written role; changing is Write. */
+  needed: AccessLevel = "write",
+): Promise<boolean> {
   return (
     OFFICE_ROLES.includes(user.role as Role) ||
-    (await officeCan(user, "payroll", "write"))
+    (await officeCan(user, "payroll", needed))
   );
 }
 
@@ -141,7 +146,7 @@ export async function storePayrollDayAction(
       ok: false,
       error: "Your session has expired. Please sign in again.",
     };
-  if (!(await changesPayroll(user))) {
+  if (!(await changesPayroll(user, "admin"))) {
     return { ok: false, error: "Only a School Admin can add payroll." };
   }
 
@@ -184,7 +189,7 @@ export async function deletePayrollDayAction(
       ok: false,
       error: "Your session has expired. Please sign in again.",
     };
-  if (!(await changesPayroll(user))) {
+  if (!(await changesPayroll(user, "admin"))) {
     return { ok: false, error: "Only a School Admin can delete payroll." };
   }
   const parsed = deletePayrollDaySchema.safeParse(input);
@@ -257,7 +262,7 @@ export async function deletePayrollPunchAction(
       ok: false,
       error: "Your session has expired. Please sign in again.",
     };
-  if (!(await changesPayroll(user))) {
+  if (!(await changesPayroll(user, "admin"))) {
     return {
       ok: false,
       error: "Only a School Admin can delete attendance punches.",

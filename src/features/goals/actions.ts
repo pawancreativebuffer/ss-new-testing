@@ -514,7 +514,7 @@ export async function updateAssessmentAction(
   input: { title?: string; status?: number; due_date?: string | null },
 ): Promise<ActionResult> {
   try {
-    const user = await requireUser(["goal_assessments"], "admin");
+    const user = await requireUser(["goal_assessments"], "write");
     if (input.title !== undefined && !input.title.trim()) {
       return { ok: false, error: "Name this assessment." };
     }
@@ -537,7 +537,7 @@ export async function updateGoalAction(
   input: { status?: number; target?: number | null; due_date?: string | null },
 ): Promise<ActionResult> {
   try {
-    const user = await requireUser(["goal_assessments"], "admin");
+    const user = await requireUser(["goal_assessments"], "write");
     await updateStudentGoal(id, input, user);
     revalidatePath(ROUTES.schoolAdmin.goalAssessment);
     return { ok: true, id };
@@ -605,7 +605,7 @@ export async function setTemplateStatusAction(
 
 export async function deleteTemplateAction(id: number): Promise<ActionResult> {
   try {
-    const user = await requireUser(["goal_setup"], "write");
+    const user = await requireUser(["goal_setup"], "admin");
     await deleteTemplate(id, user);
     revalidatePath(ROUTES.schoolAdmin.goalSetup);
     return { ok: true, id };

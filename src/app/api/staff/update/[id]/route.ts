@@ -10,6 +10,7 @@ import { paySave } from "@/features/teachers/services/pay-access";
 import {
   guardsSchoolAdmin,
   mayGiveRole,
+  statusToSave,
 } from "@/features/teachers/services/staff-access.service";
 import {
   getTeacher,
@@ -62,6 +63,11 @@ export const POST = apiHandler(
     ) {
       parsed.data.access_role_id = undefined;
     }
+    parsed.data.status = await statusToSave(
+      auth.user,
+      parsed.data.status,
+      target?.status,
+    );
 
     const result = await updateTeacher(
       teacherId,

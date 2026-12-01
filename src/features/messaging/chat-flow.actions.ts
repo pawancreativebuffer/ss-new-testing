@@ -224,7 +224,7 @@ export async function deleteChatMessageAction(
   chat: string,
   messageId: string,
 ): Promise<ChatActionResult<ThreadMessage>> {
-  return run((user) => deleteMessage(chat, user, messageId), "write");
+  return run((user) => deleteMessage(chat, user, messageId), "admin");
 }
 
 export async function reactToChatMessageAction(

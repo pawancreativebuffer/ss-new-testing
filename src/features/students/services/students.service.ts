@@ -919,9 +919,11 @@ async function notifyRoomTeachers(
  * the day's care right — the medications a child is on and the doctors behind
  * them — and nothing else: the same request carries the whole record, and
  * everything but those two lists is dropped rather than trusted. The record
- * itself, the family and the room stay the office's.
+ * itself, the family and the room stay the office's. `parents` is a written role
+ * with Write on Parents: the family and the emergency contact, plus the care
+ * lists when the role may write those too, and nothing else of the record.
  */
-export type StudentUpdateScope = "full" | "care-lists";
+export type StudentUpdateScope = "full" | "care-lists" | "parents";
 
 /**
  * Whether a replaced list (parents, medications, physicians) came out different.
@@ -969,6 +971,22 @@ export async function updateStudent(
 ): Promise<boolean> {
   const existing = await repo.findKid(id);
   if (!existing) return false;
+
+  if (scope === "parents") {
+    /* The rest of the payload is dropped, not trusted. The name is the one on
+       file, so the record's own columns come out unchanged. */
+    input = {
+      name: existing.name ?? "",
+      guardians: input.guardians,
+      em_parent_name: input.em_parent_name,
+      em_relationship: input.em_relationship,
+      em_phone_number: input.em_phone_number,
+      em_email: input.em_email,
+      medications: input.medications,
+      physicians: input.physicians,
+    } as StudentFormInput;
+    image = null;
+  }
 
   if (scope === "care-lists") {
     const medsBefore = input.medications ? await repo.medicationsByKid(id) : [];

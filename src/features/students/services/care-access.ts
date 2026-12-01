@@ -10,6 +10,7 @@ import "server-only";
  */
 import { ROLE } from "@/config/constants";
 import { can } from "@/server/rbac/access";
+import * as repo from "@/server/repositories/students.repository";
 import type { AuthUser } from "@/types";
 
 import type { StudentFormInput } from "../schemas";
@@ -42,4 +43,34 @@ export async function careSave(
   if (user.role !== ROLE.CUSTOM || (await can(user, "student_health", "write")))
     return input;
   return { ...input, medications: undefined, physicians: undefined };
+}
+
+export const CARE_ADMIN_ONLY =
+  "Removing a medication or physician needs Admin on Medications & physicians.";
+
+/**
+ * Whether this save takes a medication or physician off that this person may
+ * not remove.
+ *
+ * Write on Medications & physicians adds and corrects the care lists; removing
+ * from them is Admin, as removing anything is. The lists are saved whole, so a
+ * removal shows as a list coming back shorter than the one on file.
+ */
+export async function dropsCareWithoutLeave(
+  user: AuthUser,
+  kidId: number,
+  input: Pick<StudentFormInput, "medications" | "physicians">,
+): Promise<boolean> {
+  if (!input.medications && !input.physicians) return false;
+  if (user.role !== ROLE.CUSTOM || (await can(user, "student_health", "admin")))
+    return false;
+  if (
+    input.medications &&
+    input.medications.length < (await repo.medicationsByKid(kidId)).length
+  )
+    return true;
+  return Boolean(
+    input.physicians &&
+    input.physicians.length < (await repo.physiciansByKid(kidId)).length,
+  );
 }

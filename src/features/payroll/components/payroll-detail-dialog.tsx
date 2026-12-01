@@ -65,11 +65,14 @@ export function PayrollDetailDialog({
   open,
   onOpenChange,
   isSchoolAdmin = true,
+  canDelete = isSchoolAdmin,
 }: {
   row: PayrollItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isSchoolAdmin?: boolean;
+  /** Deleting an entry — Admin on Payroll for a written role. */
+  canDelete?: boolean;
 }) {
   const queryClient = useQueryClient();
   const [editingPunch, setEditingPunch] = useState<PayrollDetailRow | null>(
@@ -220,16 +223,18 @@ export function PayrollDetailDialog({
                         >
                           <Pencil className="size-3.5" />
                         </Button>
-                        <Button
-                          variant="soft-danger"
-                          size="icon"
-                          className="size-8 rounded-chip"
-                          onClick={() => setToDeletePunch(r.id)}
-                          disabled={deletingId === r.id}
-                          title="Delete this entry"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
+                        {canDelete ? (
+                          <Button
+                            variant="soft-danger"
+                            size="icon"
+                            className="size-8 rounded-chip"
+                            onClick={() => setToDeletePunch(r.id)}
+                            disabled={deletingId === r.id}
+                            title="Delete this entry"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        ) : null}
                       </>
                     ) : null}
 

@@ -90,93 +90,192 @@ export interface AccessModule {
   group: string;
   /** What Admin adds here beyond Write, when it is something specific. */
   admin?: string;
+  /** The levels this screen offers, when not all four. */
+  levels?: readonly AccessLevel[];
 }
 
 export const ACCESS_MODULES: readonly AccessModule[] = [
-  { key: "dashboard", label: "Dashboard", group: "Main" },
+  {
+    key: "dashboard",
+    label: "Dashboard",
+    group: "Main",
+    admin: "Approve and reject from the dashboard",
+    /* A page to look at: nothing on it is written, so there is no Write. */
+    levels: [ACCESS.NONE, ACCESS.READ, ACCESS.ADMIN],
+  },
 
   {
     key: "students",
     label: "Students",
-    group: "Students",
-    admin: "Enrol, edit and remove students",
+    group: "Student Management",
+    admin: "Add, deactivate and delete students",
   },
   {
     key: "student_health",
     label: "Medications & physicians",
-    group: "Students",
+    group: "Student Management",
+    admin: "Remove medications and physicians",
   },
-  { key: "parents", label: "Parents", group: "Students" },
+  {
+    key: "parents",
+    label: "Parents",
+    group: "Student Management",
+    admin: "Remove parents",
+  },
   {
     key: "student_attendance",
     label: "Attendance",
-    group: "Students",
-    admin: "Mark in, out and absent on the web",
+    group: "Student Management",
+    admin: "Delete attendance records",
   },
 
-  { key: "staff", label: "Staff list", group: "Staff" },
-  { key: "staff_attendance", label: "Staff attendance", group: "Staff" },
-  { key: "payroll", label: "Payroll", group: "Staff" },
-  { key: "shifts", label: "Shifts", group: "Staff" },
+  {
+    key: "staff",
+    label: "Staff list",
+    group: "Staff Management",
+    admin: "Add, activate, deactivate and delete staff",
+  },
+  {
+    key: "staff_attendance",
+    label: "Staff attendance",
+    group: "Staff Management",
+    admin: "Delete staff punches",
+    /* Nobody writes another person's punches here: each member of staff
+       checks in for themselves. So there is no Write. */
+    levels: [ACCESS.NONE, ACCESS.READ, ACCESS.ADMIN],
+  },
+  {
+    key: "payroll",
+    label: "Payroll",
+    group: "Staff Management",
+    admin: "Add and delete payroll entries",
+  },
+  {
+    key: "shifts",
+    label: "Shifts",
+    group: "Staff Management",
+    admin: "Add, activate, deactivate and delete shifts",
+  },
 
-  { key: "messages", label: "Messages", group: "Communication" },
+  {
+    key: "messages",
+    label: "Messages",
+    group: "Messages",
+    admin: "Office chats, broadcast to staff, delete own messages",
+  },
+
   {
     key: "media",
     label: "Media",
-    group: "Communication",
-    admin: "Approve and reject posts",
+    group: "Media",
+    admin: "Approve and reject posts, delete posts and comments",
   },
+
   {
     key: "daily_activity",
     label: "Daily activity",
-    group: "Communication",
+    group: "Daily Activity",
     admin: "Approve media and notes",
+    /* Nothing is written here: posts come from Media and notes from Notes.
+       So there is no Write. */
+    levels: [ACCESS.NONE, ACCESS.READ, ACCESS.ADMIN],
+  },
+
+  {
+    key: "seizures",
+    label: "Seizures",
+    group: "Seizures & Incidents",
+    admin: "Delete seizure logs",
+  },
+  {
+    key: "incidents",
+    label: "Incidents",
+    group: "Seizures & Incidents",
+    admin: "Approve, decline and sign as the office, delete reports",
+  },
+
+  {
+    key: "rooms",
+    label: "Rooms",
+    group: "School Office",
+    admin: "Add, deactivate and activate rooms",
+  },
+  {
+    key: "documents",
+    label: "Documents",
+    group: "School Office",
+    admin: "Send to staff, see every document, delete documents",
   },
   {
     key: "notes",
     label: "Notes",
-    group: "Communication",
-    admin: "Approve notes",
-  },
-  { key: "campaigns", label: "Campaigns", group: "Communication" },
-
-  { key: "seizures", label: "Seizures", group: "Health & safety" },
-  {
-    key: "incidents",
-    label: "Incidents",
-    group: "Health & safety",
-    admin: "Approve, decline and sign as the office",
-  },
-
-  { key: "rooms", label: "Rooms", group: "School office" },
-  {
-    key: "documents",
-    label: "Documents",
-    group: "School office",
-    admin: "Delete documents",
+    group: "School Office",
+    admin: "Approve and delete notes",
   },
   {
     key: "questionnaire",
     label: "Questionnaire",
-    group: "School office",
-    admin: "Write questions and read every answer",
+    group: "School Office",
+    admin: "Write and delete questions, read every answer",
+    /* Answering is everybody's; writing the questions is Admin. So there is
+       no Write. */
+    levels: [ACCESS.NONE, ACCESS.READ, ACCESS.ADMIN],
   },
 
-  { key: "goal_week", label: "Weekly sheet", group: "Goals & assessment" },
+  {
+    key: "goal_week",
+    label: "Weekly sheet",
+    group: "Goals & Assessment",
+    admin: "Change days in a closed quarter",
+  },
   {
     key: "goal_assessments",
     label: "Assessments",
-    group: "Goals & assessment",
-    admin: "Create, duplicate and remove assessments",
+    group: "Goals & Assessment",
+    admin:
+      "Add, duplicate, deactivate, reactivate and delete assessments and goals",
   },
-  { key: "goal_setup", label: "Goal setup", group: "Goals & assessment" },
+  {
+    key: "goal_setup",
+    label: "Goal setup",
+    group: "Goals & Assessment",
+    admin: "Manage school years, delete templates, skills and tasks",
+  },
 
-  { key: "calendar", label: "School calendar", group: "Events & schedule" },
-  { key: "custom_events", label: "Custom events", group: "Events & schedule" },
+  {
+    key: "calendar",
+    label: "School calendar",
+    group: "Events & Schedule",
+    admin: "Activate, deactivate and delete calendars",
+  },
+  {
+    key: "custom_events",
+    label: "Custom events",
+    group: "Events & Schedule",
+    admin: "Deactivate and activate events",
+  },
 
-  { key: "logs", label: "Logs", group: "Administration" },
-  { key: "fundraising", label: "Fundraising", group: "Administration" },
-  { key: "jobs", label: "Jobs & candidates", group: "Administration" },
+  { key: "campaigns", label: "Campaigns", group: "Campaigns" },
+
+  {
+    key: "fundraising",
+    label: "Fundraising",
+    group: "Admin",
+    admin: "Add events, activate and deactivate them, delete sponsor images",
+  },
+  {
+    key: "jobs",
+    label: "Jobs & candidates",
+    group: "Admin",
+    admin: "Post and delete jobs, delete candidates",
+  },
+  {
+    key: "logs",
+    label: "Logs",
+    group: "Admin",
+    /* Logs are only read. So there is no Write or Admin. */
+    levels: [ACCESS.NONE, ACCESS.READ],
+  },
 ];
 
 export const ACCESS_MODULE_KEYS = new Set(ACCESS_MODULES.map((m) => m.key));
@@ -337,10 +436,39 @@ export function accessGroups(): { group: string; modules: AccessModule[] }[] {
   return groups;
 }
 
+/** The levels a module offers on the role form. */
+export function levelsOf(
+  module: AccessModule | undefined,
+): readonly AccessLevel[] {
+  return module?.levels ?? ACCESS_ORDER;
+}
+
+/**
+ * `level`, brought down to the nearest one this module offers.
+ *
+ * "All: Write" on a role sets the Dashboard to Read, and a role saved with
+ * Write there before Write was taken off it reads as Read.
+ */
+export function fitLevel(
+  module: AccessModule | undefined,
+  level: AccessLevel,
+): AccessLevel {
+  const offered = levelsOf(module);
+  for (let i = ACCESS_ORDER.indexOf(level); i >= 0; i--) {
+    if (offered.includes(ACCESS_ORDER[i]!)) return ACCESS_ORDER[i]!;
+  }
+  return ACCESS.NONE;
+}
+
+/** The module with this key, if there is one. */
+export function moduleByKey(key: string): AccessModule | undefined {
+  return ACCESS_MODULES.find((m) => m.key === key);
+}
+
 /** Every module at one level — the start of a new role, or a group's button. */
 export function everything(
   level: AccessLevel,
   modules: readonly AccessModule[] = ACCESS_MODULES,
 ): Record<string, AccessLevel> {
-  return Object.fromEntries(modules.map((m) => [m.key, level]));
+  return Object.fromEntries(modules.map((m) => [m.key, fitLevel(m, level)]));
 }

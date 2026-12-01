@@ -221,9 +221,12 @@ function Detail({ label, value }: { label: string; value: string }) {
 function PreviewPanel({
   preview,
   onClose,
+  decidesOn,
 }: {
   preview: Preview | null;
   onClose: () => void;
+  /** A written role's say on deciding this kind here; null for built-in roles. */
+  decidesOn: (type: "note" | "media") => boolean | null;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -236,7 +239,11 @@ function PreviewPanel({
    * office owes them — so for anybody else the two buttons are not there and
    * only Close remains.
    */
-  const canDecide = OFFICE_ROLES.includes(user?.role as Role);
+  const canDecideHere =
+    preview?.kind === "approval"
+      ? decidesOn(preview.item.type === "media" ? "media" : "note")
+      : null;
+  const canDecide = canDecideHere ?? OFFICE_ROLES.includes(user?.role as Role);
   /* Rejecting asks for a reason — the server refuses without one, and the
      person who wrote the note is the one who has to read it. */
   const [rejecting, setRejecting] = useState(false);
@@ -495,6 +502,19 @@ export function PendingPanels({
   const showNotes = approvesAll === null || approvesAll || !!approvesNotes;
   const showMedia = approvesAll === null || approvesAll || !!approvesMedia;
   const showIncidents = useCan("incidents", "read") ?? true;
+  /*
+   * Deciding from here is Admin on the Dashboard for a written role, on top of
+   * Admin on the queue's own module — which the server asks for regardless.
+   * Read on the Dashboard shows the queue without the two buttons.
+   */
+  const decidesHere = useCan("dashboard", "admin");
+  const decidesOn = (type: "note" | "media"): boolean | null =>
+    decidesHere === null
+      ? null
+      : decidesHere &&
+        Boolean(
+          approvesAll || (type === "media" ? approvesMedia : approvesNotes),
+        );
 
   if (!showNotes && !showMedia && !showIncidents) return null;
 
@@ -580,7 +600,11 @@ export function PendingPanels({
         </PendingBlock>
       ) : null}
 
-      <PreviewPanel preview={preview} onClose={() => setPreview(null)} />
+      <PreviewPanel
+        preview={preview}
+        onClose={() => setPreview(null)}
+        decidesOn={decidesOn}
+      />
     </div>
   );
 }

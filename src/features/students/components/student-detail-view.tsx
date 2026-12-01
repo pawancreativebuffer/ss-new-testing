@@ -424,11 +424,23 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
      office's, exactly as it is on the phone. */
   const isOffice =
     useCan("students", "admin") ?? user?.role === ROLE.SCHOOL_ADMIN;
+  /* The family list: Write on Students, or Write on Parents alone. */
+  const editsRecord =
+    useCan("students", "write") ?? user?.role === ROLE.SCHOOL_ADMIN;
+  const keepsParents = useCan("parents", "write") ?? false;
+  const canEditParents = editsRecord || keepsParents;
+  /* Removing a parent is Admin on Students or on Parents. */
+  const runsParents = useCan("parents", "admin") ?? false;
+  const canRemoveParents = isOffice || runsParents;
   /* The day's care — the medications a child is on and the doctors behind them
      — is kept current by whoever is with them; the family list is the office's,
      exactly as the app splits it. */
   const canEditCare =
     useCan("student_health", "write") ?? user?.role !== ROLE.PARENT;
+  /* Removing a medication or physician is Admin on that module for a written
+     role. */
+  const canRemoveCare =
+    useCan("student_health", "admin") ?? user?.role !== ROLE.PARENT;
   const canAddIncident = useCan("incidents", "write") ?? canEditCare;
   const seesCare = useCan("student_health", "read") ?? true;
   /* Assigning staff by name is the School Admin's, like giving roles. */
@@ -770,7 +782,7 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
                     canEditCare ? () => setEditMedication(index) : undefined
                   }
                   onDelete={
-                    canEditCare ? () => setRemoveMedication(index) : undefined
+                    canRemoveCare ? () => setRemoveMedication(index) : undefined
                   }
                 />
               ))
@@ -808,7 +820,7 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
                     canEditCare ? () => setEditPhysician(index) : undefined
                   }
                   onDelete={
-                    canEditCare ? () => setRemovePhysician(index) : undefined
+                    canRemoveCare ? () => setRemovePhysician(index) : undefined
                   }
                 />
               ))
@@ -880,7 +892,7 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
               <SectionHeader
                 title="Parents"
                 count={parents.length}
-                onAdd={isOffice ? () => setEditParent("new") : undefined}
+                onAdd={canEditParents ? () => setEditParent("new") : undefined}
               />
               {parents.length === 0 ? (
                 <EmptyState
@@ -894,11 +906,13 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
                     guardian={g}
                     isPrimary={g === primaryParent}
                     isEmergency={g === emergencyParent}
-                    onEdit={isOffice ? () => setEditParent(index) : undefined}
+                    onEdit={
+                      canEditParents ? () => setEditParent(index) : undefined
+                    }
                     /* The last one stays: a student with no parent has no
                        contact. */
                     onDelete={
-                      isOffice && parents.length > 1
+                      canRemoveParents && parents.length > 1
                         ? () => setRemoveParent(g)
                         : undefined
                     }

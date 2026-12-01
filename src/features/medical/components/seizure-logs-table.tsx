@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { formatDate } from "@/lib/format";
 import { formatTimeLabel } from "@/lib/time";
+import { useCan } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 /*
  * A question with two buttons is not a panel of work — deletes stay centred,
@@ -115,6 +116,10 @@ export function SeizureLogsTable({
   seizures: SeizureItem[];
 }) {
   const router = useRouter();
+  /* Deleting a log is Admin on Seizures for a written role. */
+  const canDelete = useCan("seizures", "admin") ?? true;
+  /* Adding and editing a log is Write on Seizures; Read only looks. */
+  const canWrite = useCan("seizures", "write") ?? true;
   const [toDelete, setToDelete] = useState<SeizureItem | null>(null);
   const [editing, setEditing] = useState<SeizureItem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -206,14 +211,16 @@ export function SeizureLogsTable({
             <FileText className="mr-1 size-4" /> Seizure report
           </Button>
         ) : null}
-        <Button
-          variant="soft-danger"
-          size="sm"
-          className="rounded-chip"
-          onClick={() => setCreating(true)}
-        >
-          <Plus className="mr-1 size-4" /> Add seizure log
-        </Button>
+        {canWrite ? (
+          <Button
+            variant="soft-danger"
+            size="sm"
+            className="rounded-chip"
+            onClick={() => setCreating(true)}
+          >
+            <Plus className="mr-1 size-4" /> Add seizure log
+          </Button>
+        ) : null}
       </div>
 
       {/* A card per log — a nine-column table does not fit in a panel. */}
@@ -243,24 +250,28 @@ export function SeizureLogsTable({
                   <p className="flex-1 truncate text-[14px] font-bold">
                     {s.type_of_seizures ?? "Seizure"}
                   </p>
-                  <Button
-                    variant="soft-success"
-                    size="icon"
-                    className="size-8 rounded-chip"
-                    title="Edit log"
-                    onClick={() => setEditing(s)}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    variant="soft-danger"
-                    size="icon"
-                    className="size-8 rounded-chip"
-                    title="Delete log"
-                    onClick={() => setToDelete(s)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  {canWrite ? (
+                    <Button
+                      variant="soft-success"
+                      size="icon"
+                      className="size-8 rounded-chip"
+                      title="Edit log"
+                      onClick={() => setEditing(s)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  ) : null}
+                  {canDelete ? (
+                    <Button
+                      variant="soft-danger"
+                      size="icon"
+                      className="size-8 rounded-chip"
+                      title="Delete log"
+                      onClick={() => setToDelete(s)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  ) : null}
                 </div>
 
                 <p className="mt-2 text-xs text-muted-foreground">
