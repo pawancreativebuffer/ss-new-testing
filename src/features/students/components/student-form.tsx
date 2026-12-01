@@ -628,6 +628,9 @@ export function StudentForm({
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabKey>("students");
   const seesCare = useCan("student_health", "read") ?? true;
+  /* Parents is its own module too; without it the step is left out, and the
+     server keeps the family on file as it is. */
+  const seesParents = useCan("parents", "read") ?? true;
   /* Removing a parent already on file is Admin on Students or on Parents;
      Write adds and corrects. A new record's form removes freely. */
   const runsStudents = useCan("students", "admin") ?? true;
@@ -716,7 +719,7 @@ export function StudentForm({
     /* The guardian fields on the student — name, phone — are copied from the
        primary parent, so a student saved without one has no contact on file.
        The app blocks the same submit. */
-    if (values.guardians.length === 0) {
+    if (seesParents && values.guardians.length === 0) {
       setTab("parents");
       setParentsError("At least one parent is required.");
       return;
@@ -977,74 +980,76 @@ export function StudentForm({
           </div>
         </FormSection>
 
-        <FormSection
-          label="Parent's Information"
-          open={tab === "parents"}
-          onOpen={() => handleTabChange("parents")}
-        >
-          {/* A parent is written in the same panel as on the record; the step
-              lists who has been added so far. */}
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <p className="flex-1 text-[14px] font-bold">
-                Parents ({guardians.fields.length})
-              </p>
-              <Button
-                type="button"
-                variant="soft-success"
-                size="sm"
-                onClick={() => setEditParent("new")}
-              >
-                <Plus className="mr-1 size-4" /> Add parent
-              </Button>
-            </div>
-
-            {guardians.fields.length === 0 ? (
-              <div className="space-y-1.5">
-                <p className="rounded-chip border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
-                  Who the school calls. At least one is needed before the record
-                  can be saved.
+        {seesParents ? (
+          <FormSection
+            label="Parent's Information"
+            open={tab === "parents"}
+            onOpen={() => handleTabChange("parents")}
+          >
+            {/* A parent is written in the same panel as on the record; the step
+                lists who has been added so far. */}
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <p className="flex-1 text-[14px] font-bold">
+                  Parents ({guardians.fields.length})
                 </p>
+                <Button
+                  type="button"
+                  variant="soft-success"
+                  size="sm"
+                  onClick={() => setEditParent("new")}
+                >
+                  <Plus className="mr-1 size-4" /> Add parent
+                </Button>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                {guardians.fields.map((field, index) => {
-                  const row = watchedGuardians?.[index];
-                  return (
-                    <RowCard
-                      key={field.id}
-                      title={row?.name || "Parent"}
-                      detail={
-                        [
-                          row?.relationship,
-                          row?.phone_number
-                            ? formatPhone(row.phone_number)
-                            : null,
-                          row?.email,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "No details yet"
-                      }
-                      error={rowError(form.formState.errors.guardians, index)}
-                      onEdit={() => setEditParent(index)}
-                      onRemove={
-                        canRemoveParents
-                          ? () => guardians.remove(index)
-                          : undefined
-                      }
-                    />
-                  );
-                })}
+
+              {guardians.fields.length === 0 ? (
+                <div className="space-y-1.5">
+                  <p className="rounded-chip border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+                    Who the school calls. At least one is needed before the
+                    record can be saved.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {guardians.fields.map((field, index) => {
+                    const row = watchedGuardians?.[index];
+                    return (
+                      <RowCard
+                        key={field.id}
+                        title={row?.name || "Parent"}
+                        detail={
+                          [
+                            row?.relationship,
+                            row?.phone_number
+                              ? formatPhone(row.phone_number)
+                              : null,
+                            row?.email,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "No details yet"
+                        }
+                        error={rowError(form.formState.errors.guardians, index)}
+                        onEdit={() => setEditParent(index)}
+                        onRemove={
+                          canRemoveParents
+                            ? () => guardians.remove(index)
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {/* Said whether or not a parent has been added — it used to sit
+                  inside the empty-list branch, where a record that already had a
+                  parent could never reach it. */}
+              <div className="mt-1.5">
+                <FieldError>{parentsError}</FieldError>
               </div>
-            )}
-            {/* Said whether or not a parent has been added — it used to sit
-                inside the empty-list branch, where a record that already had a
-                parent could never reach it. */}
-            <div className="mt-1.5">
-              <FieldError>{parentsError}</FieldError>
             </div>
-          </div>
-        </FormSection>
+          </FormSection>
+        ) : null}
 
         <FormSection
           label="Additional Information"

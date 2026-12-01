@@ -17,6 +17,7 @@ import {
 import {
   dropsParentWithoutLeave,
   FAMILY_ADMIN_ONLY,
+  familySave,
 } from "@/features/students/services/family-access";
 import {
   admissionNumberInUse,
@@ -93,10 +94,12 @@ export const POST = apiHandler(
       );
     }
 
+    /* No access on Parents: the family on file is left as it is. */
+    const input = await familySave(auth.user, parsed.data);
     /* Write adds and corrects parents; removing one is Admin. */
     if (
       scope !== "care-lists" &&
-      (await dropsParentWithoutLeave(auth.user, kidId, parsed.data.guardians))
+      (await dropsParentWithoutLeave(auth.user, kidId, input.guardians))
     )
       return jsonError(FAMILY_ADMIN_ONLY, 403);
     /* Judged on what the save would write: lists this role may not write are
@@ -105,7 +108,7 @@ export const POST = apiHandler(
       await dropsCareWithoutLeave(
         auth.user,
         kidId,
-        await careSave(auth.user, parsed.data),
+        await careSave(auth.user, input),
       )
     )
       return jsonError(CARE_ADMIN_ONLY, 403);
@@ -117,7 +120,7 @@ export const POST = apiHandler(
      * This student's own score is excluded, or saving without changing it would
      * report a clash with itself.
      */
-    const matrix = parsed.data.admission_number?.trim();
+    const matrix = input.admission_number?.trim();
     if (matrix && (await admissionNumberInUse(matrix, kidId))) {
       return jsonError(
         "That Matrix Score is already used by another student. Please check the number.",
@@ -132,7 +135,7 @@ export const POST = apiHandler(
 
     const updated = await updateStudent(
       kidId,
-      await careSave(auth.user, parsed.data),
+      await careSave(auth.user, input),
       auth.user.id,
       scope === "full" ? read.file : null,
       scope,

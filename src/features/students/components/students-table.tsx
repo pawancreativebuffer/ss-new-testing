@@ -100,6 +100,8 @@ export function StudentsTable({
 
   /* The medication log is Medications & physicians, its own module. */
   const seesCare = useCan("student_health", "read") ?? true;
+  /* The guardian's number is Parents: No access leaves its column out. */
+  const seesParents = useCan("parents", "read") ?? true;
 
   const [toDelete, setToDelete] = useState<StudentListItem | null>(null);
   const [isDeleting, startDelete] = useTransition();
@@ -167,11 +169,16 @@ export function StudentsTable({
     return {
       filename: "students",
       title: "Students",
-      headers: ["Sr No.", "Student's Name", "Guardian Contact", "Room"],
+      headers: [
+        "Sr No.",
+        "Student's Name",
+        ...(seesParents ? ["Guardian Contact"] : []),
+        "Room",
+      ],
       rows: items.map((s, i) => [
         i + 1,
         s.name,
-        formatPhone(s.guardian_phone_number),
+        ...(seesParents ? [formatPhone(s.guardian_phone_number)] : []),
         [s.room_name, s.part_time_room_name].filter(Boolean).join(" · "),
       ]),
     };
@@ -238,12 +245,16 @@ export function StudentsTable({
         </Link>
       ),
     },
-    {
-      id: "guardian",
-      header: "Guardian Contact",
-      sortable: true,
-      cell: (s) => formatPhone(s.guardian_phone_number),
-    },
+    ...(seesParents
+      ? [
+          {
+            id: "guardian",
+            header: "Guardian Contact",
+            sortable: true,
+            cell: (s: StudentListItem) => formatPhone(s.guardian_phone_number),
+          },
+        ]
+      : []),
     {
       /* Both rooms, as the phone's roster shows them: a child can sit in a
          full-time room and a part-time group, and naming only the first makes

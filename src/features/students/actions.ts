@@ -41,6 +41,9 @@ import {
 import {
   dropsParentWithoutLeave,
   FAMILY_ADMIN_ONLY,
+  familyListFor,
+  familySave,
+  seesFamily,
 } from "./services/family-access";
 import {
   admissionNumberInUse,
@@ -101,7 +104,10 @@ export async function listStudentsAction(
     return { items: [], page: 1, pageSize: 10, total: 0, totalPages: 1 };
   }
   const query = studentListQuerySchema.parse(input ?? {});
-  return listStudents(query, await resolveTeacherKidScope(user));
+  return familyListFor(
+    user,
+    await listStudents(query, await resolveTeacherKidScope(user)),
+  );
 }
 
 /** All matching students (no pagination) — for CSV export. */
@@ -115,7 +121,7 @@ export async function exportStudentsAction(
     { ...base, page: 1, pageSize: 5000 },
     await resolveTeacherKidScope(user),
   );
-  return result.items;
+  return (await familyListFor(user, result)).items;
 }
 
 /** Mark a medication log as "Given" (legacy `marklog`). */
@@ -203,19 +209,19 @@ export async function updateStudentAction(
 
   const parsed = parsePayload(formData);
   if (!parsed.ok) return parsed;
+  /* No access on Parents: the family on file is left as it is. */
+  const input = await familySave(user, parsed.data);
   /* Write adds and corrects parents; removing one is Admin. */
-  if (await dropsParentWithoutLeave(user, id, parsed.data.guardians)) {
+  if (await dropsParentWithoutLeave(user, id, input.guardians)) {
     return { ok: false, error: FAMILY_ADMIN_ONLY };
   }
   /* Judged on what the save would write: lists this role may not write are
      dropped by `careSave` first, so a form that never showed them is fine. */
-  if (
-    await dropsCareWithoutLeave(user, id, await careSave(user, parsed.data))
-  ) {
+  if (await dropsCareWithoutLeave(user, id, await careSave(user, input))) {
     return { ok: false, error: CARE_ADMIN_ONLY };
   }
 
-  const matrix = parsed.data.admission_number?.trim();
+  const matrix = input.admission_number?.trim();
   if (matrix && (await admissionNumberInUse(matrix, id))) {
     return {
       ok: false,
@@ -230,7 +236,7 @@ export async function updateStudentAction(
 
   const updated = await updateStudent(
     id,
-    await careSave(user, parsed.data),
+    await careSave(user, input),
     user.id,
     await fileFrom(formData),
   );
@@ -276,6 +282,12 @@ export async function updateStudentListsAction(
       error: edits.guardians
         ? "Only the office can change a parent."
         : "Your role does not allow this. Ask the office if you need it.",
+    };
+  /* Write on Students alone does not reach a family set to No access. */
+  if (edits.guardians && !(await seesFamily(user)))
+    return {
+      ok: false,
+      error: "Your role does not allow this. Ask the office if you need it.",
     };
   const isOffice = await officeCan(user, "students", "write");
 

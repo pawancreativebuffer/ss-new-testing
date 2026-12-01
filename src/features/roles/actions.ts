@@ -10,8 +10,10 @@ import { ROLE } from "@/config/constants";
 import { ROUTES } from "@/config/routes";
 import { getCurrentUser } from "@/server/auth/session";
 import { ApiError } from "@/server/http";
+import { levelsFor } from "@/server/rbac/access";
 import type { AuthUser } from "@/types";
 
+import type { AccessLevel } from "./modules";
 import { roleFormSchema } from "./schemas";
 import {
   deleteRole,
@@ -88,4 +90,21 @@ export async function deleteRoleAction(id: number): Promise<ActionResult> {
   } catch (error) {
     return failed(error);
   }
+}
+
+/**
+ * The signed-in person's levels, read fresh.
+ *
+ * The root layout reads them once, on a full page load; moving between pages
+ * keeps that layout, so a change on the Roles page would not reach a page that
+ * was already open. The auth provider asks again on every page change, as the
+ * app does. `null` for the built-in roles.
+ */
+export async function currentLevelsAction(): Promise<Record<
+  string,
+  AccessLevel
+> | null> {
+  const user = await getCurrentUser();
+  if (user?.role !== ROLE.CUSTOM) return null;
+  return levelsFor(user);
 }

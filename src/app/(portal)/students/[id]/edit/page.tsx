@@ -10,6 +10,7 @@ import { can } from "@/server/rbac/access";
 import { PageHeader } from "@/shared/ui/page-header";
 import { StudentForm } from "@/features/students";
 import { careFor } from "@/features/students/services/care-access";
+import { familyFor } from "@/features/students/services/family-access";
 import {
   getStudent,
   studentFormOptions,
@@ -48,7 +49,7 @@ export default async function EditStudentPage({
     studentFormOptions(),
   ]);
   if (!student) notFound();
-  const shown = await careFor(user, student);
+  const shown = await familyFor(user, await careFor(user, student));
 
   return (
     <div className="space-y-4">

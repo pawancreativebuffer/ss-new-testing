@@ -443,6 +443,9 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
     useCan("student_health", "admin") ?? user?.role !== ROLE.PARENT;
   const canAddIncident = useCan("incidents", "write") ?? canEditCare;
   const seesCare = useCan("student_health", "read") ?? true;
+  /* Parents and Incidents are modules of their own too: No access hides them. */
+  const seesParents = useCan("parents", "read") ?? true;
+  const seesIncidents = useCan("incidents", "read") ?? true;
   /* Assigning staff by name is the School Admin's, like giving roles. */
   const isSchoolAdmin = user?.role === ROLE.SCHOOL_ADMIN;
   /* The list that is edited is the live one — sending a removed row back would
@@ -676,10 +679,14 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
                 { label: "Gender", value: student.gender },
                 { label: "Place of Birth", value: student.place_of_birth },
                 { label: "Joined On", value: formatDate(student.joining_date) },
-                {
-                  label: "Guardian Number",
-                  value: formatPhone(student.guardian_phone_number),
-                },
+                ...(seesParents
+                  ? [
+                      {
+                        label: "Guardian Number",
+                        value: formatPhone(student.guardian_phone_number),
+                      },
+                    ]
+                  : []),
                 { label: "Added By", value: student.added_by_name },
               ]}
             />
@@ -875,79 +882,83 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
         </RecordSection>
 
         {/* Parent's */}
-        <RecordSection
-          label={LABELS_OF("parents")}
-          open={activeTab === "parents"}
-          onToggle={() => toggle("parents")}
-        >
-          {/*
-            The family, then the record's own emergency block — and that one
-            only when it names somebody the parents above do not. Whoever the
-            school calls first is a badge on a parent; the flat `em_*` columns
-            are the legacy way of writing the same person down, so on a record
-            where they agree the block was four lines repeating a badge.
-          */}
-          <div className="space-y-4">
-            <div>
-              <SectionHeader
-                title="Parents"
-                count={parents.length}
-                onAdd={canEditParents ? () => setEditParent("new") : undefined}
-              />
-              {parents.length === 0 ? (
-                <EmptyState
-                  title="No parents on record"
-                  description="Nobody is linked to this student yet."
+        {seesParents ? (
+          <RecordSection
+            label={LABELS_OF("parents")}
+            open={activeTab === "parents"}
+            onToggle={() => toggle("parents")}
+          >
+            {/*
+              The family, then the record's own emergency block — and that one
+              only when it names somebody the parents above do not. Whoever the
+              school calls first is a badge on a parent; the flat `em_*` columns
+              are the legacy way of writing the same person down, so on a record
+              where they agree the block was four lines repeating a badge.
+            */}
+            <div className="space-y-4">
+              <div>
+                <SectionHeader
+                  title="Parents"
+                  count={parents.length}
+                  onAdd={
+                    canEditParents ? () => setEditParent("new") : undefined
+                  }
                 />
-              ) : (
-                parents.map((g, index) => (
-                  <ParentCard
-                    key={g.id || `unsaved-${index}`}
-                    guardian={g}
-                    isPrimary={g === primaryParent}
-                    isEmergency={g === emergencyParent}
-                    onEdit={
-                      canEditParents ? () => setEditParent(index) : undefined
-                    }
-                    /* The last one stays: a student with no parent has no
-                       contact. */
-                    onDelete={
-                      canRemoveParents && parents.length > 1
-                        ? () => setRemoveParent(g)
-                        : undefined
-                    }
+                {parents.length === 0 ? (
+                  <EmptyState
+                    title="No parents on record"
+                    description="Nobody is linked to this student yet."
                   />
-                ))
-              )}
+                ) : (
+                  parents.map((g, index) => (
+                    <ParentCard
+                      key={g.id || `unsaved-${index}`}
+                      guardian={g}
+                      isPrimary={g === primaryParent}
+                      isEmergency={g === emergencyParent}
+                      onEdit={
+                        canEditParents ? () => setEditParent(index) : undefined
+                      }
+                      /* The last one stays: a student with no parent has no
+                         contact. */
+                      onDelete={
+                        canRemoveParents && parents.length > 1
+                          ? () => setRemoveParent(g)
+                          : undefined
+                      }
+                    />
+                  ))
+                )}
+              </div>
+
+              {strangerContact ? (
+                <FieldList
+                  title="Emergency contact on the record"
+                  fields={[
+                    { label: "Name", value: student.em_parent_name },
+                    { label: "Relationship", value: student.em_relationship },
+                    {
+                      label: "Contact Number",
+                      value: formatPhone(student.em_phone_number),
+                    },
+                    { label: "Email", value: student.em_email },
+                  ]}
+                />
+              ) : null}
+
+              {student.authorized_pickup?.trim() ? (
+                <FieldList
+                  fields={[
+                    {
+                      label: "Authorized for pickup",
+                      value: student.authorized_pickup,
+                    },
+                  ]}
+                />
+              ) : null}
             </div>
-
-            {strangerContact ? (
-              <FieldList
-                title="Emergency contact on the record"
-                fields={[
-                  { label: "Name", value: student.em_parent_name },
-                  { label: "Relationship", value: student.em_relationship },
-                  {
-                    label: "Contact Number",
-                    value: formatPhone(student.em_phone_number),
-                  },
-                  { label: "Email", value: student.em_email },
-                ]}
-              />
-            ) : null}
-
-            {student.authorized_pickup?.trim() ? (
-              <FieldList
-                fields={[
-                  {
-                    label: "Authorized for pickup",
-                    value: student.authorized_pickup,
-                  },
-                ]}
-              />
-            ) : null}
-          </div>
-        </RecordSection>
+          </RecordSection>
+        ) : null}
 
         {/* Assigned staff — beside the room, who else works with this child. */}
         {isSchoolAdmin ? (
@@ -961,15 +972,20 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
         ) : null}
 
         {/* Incidents — the student's incident reports (legacy Incidents tab). */}
-        <RecordSection
-          label={LABELS_OF("incidents")}
-          open={activeTab === "incidents"}
-          onToggle={() => toggle("incidents")}
-        >
-          {activeTab === "incidents" ? (
-            <StudentIncidents studentId={student.id} canAdd={canAddIncident} />
-          ) : null}
-        </RecordSection>
+        {seesIncidents ? (
+          <RecordSection
+            label={LABELS_OF("incidents")}
+            open={activeTab === "incidents"}
+            onToggle={() => toggle("incidents")}
+          >
+            {activeTab === "incidents" ? (
+              <StudentIncidents
+                studentId={student.id}
+                canAdd={canAddIncident}
+              />
+            ) : null}
+          </RecordSection>
+        ) : null}
       </div>
 
       {/* Mounted only while open, so each starts from the row that was

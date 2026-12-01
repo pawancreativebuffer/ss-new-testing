@@ -2,6 +2,7 @@ import { authorizeSchoolApi } from "@/server/auth/api-guard";
 import { apiHandler, jsonError, jsonOk } from "@/server/http";
 import { resolveTeacherKidScope } from "@/server/scope";
 import { studentListQuerySchema } from "@/features/students/schemas";
+import { familyListFor } from "@/features/students/services/family-access";
 import { listStudents } from "@/features/students/services/students.service";
 
 export const dynamic = "force-dynamic";
@@ -21,5 +22,5 @@ export const POST = apiHandler(async (request: Request) => {
     parsed.data,
     await resolveTeacherKidScope(auth.user),
   );
-  return jsonOk(result, "OK");
+  return jsonOk(await familyListFor(auth.user, result), "OK");
 });

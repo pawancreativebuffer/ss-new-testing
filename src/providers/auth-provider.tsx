@@ -7,10 +7,22 @@
  * store. During the auth migration, hydrate this from an httpOnly-cookie session /
  * `/api/(auth)/me` and replace the stubbed actions. No real auth logic yet.
  */
-import { createContext, use, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { canAccessTier, type AccessTier } from "@/config/permissions";
 import { useAuthStore } from "@/stores/auth-store";
+import { currentLevelsAction } from "@/features/roles/actions";
 import { reaches, type AccessLevel } from "@/features/roles/modules";
 import type { AuthUser } from "@/types";
 
@@ -36,7 +48,7 @@ export function AuthProvider({
   children,
   initialUser = null,
   isPartTimeTeacher = false,
-  levels = null,
+  levels: initialLevels = null,
   roleName = null,
 }: {
   children: ReactNode;
@@ -46,6 +58,59 @@ export function AuthProvider({
   roleName?: string | null;
 }) {
   const user = useAuthStore((s) => s.user) ?? initialUser;
+  /* The layout's levels are from the last full page load; a role changed
+     since then is asked for again on each page change, and whenever the
+     server turns something down. */
+  const [levels, setLevels] = useState(initialLevels);
+  const router = useRouter();
+  const pathname = usePathname();
+  const isWritten = initialLevels !== null;
+
+  /* A fresh page from the server brings its own levels. */
+  const [seed, setSeed] = useState(initialLevels);
+  if (seed !== initialLevels) {
+    setSeed(initialLevels);
+    setLevels(initialLevels);
+  }
+
+  const levelsRef = useRef(levels);
+  useEffect(() => {
+    levelsRef.current = levels;
+  }, [levels]);
+
+  const refreshLevels = useCallback(() => {
+    if (!isWritten) return;
+    currentLevelsAction()
+      .then((fresh) => {
+        if (!fresh) return;
+        if (JSON.stringify(fresh) === JSON.stringify(levelsRef.current)) return;
+        levelsRef.current = fresh;
+        setLevels(fresh);
+        /* The page itself was drawn for the old levels — what the server
+           sends and the guards on the page — so it is drawn again. */
+        router.refresh();
+      })
+      .catch(() => {});
+  }, [isWritten, router]);
+
+  useEffect(() => {
+    refreshLevels();
+  }, [pathname, refreshLevels]);
+
+  /* Every refusal on the web reaches the person as an error toast, so an
+     error is the moment to ask whether the role changed. One small read per
+     error, and only for a written role. */
+  useEffect(() => {
+    if (!isWritten) return;
+    const original = toast.error;
+    toast.error = ((...args: Parameters<typeof original>) => {
+      refreshLevels();
+      return original(...args);
+    }) as typeof original;
+    return () => {
+      toast.error = original;
+    };
+  }, [isWritten, refreshLevels]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

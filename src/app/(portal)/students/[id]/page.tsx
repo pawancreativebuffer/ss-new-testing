@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { PageHeader } from "@/shared/ui/page-header";
 import { StudentDetailView } from "@/features/students";
 import { careFor } from "@/features/students/services/care-access";
+import { familyFor } from "@/features/students/services/family-access";
 import { getStudent } from "@/features/students/services/students.service";
 
 export const metadata: Metadata = buildMetadata({
@@ -36,7 +37,7 @@ export default async function StudentDetailPage({
 
   const found = await getStudent(kidId);
   if (!found) notFound();
-  const student = await careFor(user, found);
+  const student = await familyFor(user, await careFor(user, found));
 
   return (
     <div className="space-y-4">

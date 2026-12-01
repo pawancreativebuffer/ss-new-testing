@@ -1,6 +1,7 @@
 import { authorizeKidApi } from "@/server/auth/kid-access";
 import { apiHandler, jsonError, jsonOk } from "@/server/http";
 import { careFor } from "@/features/students/services/care-access";
+import { familyFor } from "@/features/students/services/family-access";
 import { getStudent } from "@/features/students/services/students.service";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,9 @@ export const GET = apiHandler(
         "We could not find that student. It may have been removed.",
         404,
       );
-    return jsonOk(await careFor(auth.user, student), "OK");
+    return jsonOk(
+      await familyFor(auth.user, await careFor(auth.user, student)),
+      "OK",
+    );
   },
 );
