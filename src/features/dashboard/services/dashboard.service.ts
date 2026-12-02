@@ -94,8 +94,11 @@ export async function getDashboardData(
     : true;
   const sees = (module: string, needed: AccessLevel) =>
     !levels || reaches(levels[module] ?? ACCESS.NONE, needed);
-  const showNotes = approvesAll || sees("notes", queueLevel);
-  const showMedia = approvesAll || sees("media", queueLevel);
+  /* The queues are Daily activity's: its "View all" links open its pages, so
+     No access there hides them here too, whatever Notes or Media allow. */
+  const seesQueues = sees("daily_activity", ACCESS.READ);
+  const showNotes = seesQueues && (approvesAll || sees("notes", queueLevel));
+  const showMedia = seesQueues && (approvesAll || sees("media", queueLevel));
   const showIncidents = sees("incidents", ACCESS.READ);
   const showAttendance = sees("student_attendance", ACCESS.READ);
 

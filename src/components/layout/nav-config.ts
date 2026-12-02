@@ -67,6 +67,12 @@ export interface NavChild {
    * opens for everybody with their own rows, listed here as the office's.
    */
   module?: string;
+  /**
+   * For a written role, the module whose Read hides this entry — a personal
+   * shortcut to a page the role already reaches as the office's, at the same
+   * address. Shown twice, both links lit up at once.
+   */
+  hideWith?: string;
 }
 
 /**
@@ -417,7 +423,13 @@ export const SCHOOL_ADMIN_NAV: NavGroup[] = [
         tabs: [
           { label: "Profile", href: ROUTES.schoolAdmin.myProfile },
           { label: "My Attendance", href: ROUTES.schoolAdmin.myAttendance },
-          { label: "My Payroll", href: ROUTES.schoolAdmin.payroll },
+          /* With Read on Payroll the same address is the office's list under
+             Staff Management, so this would be a second link to it. */
+          {
+            label: "My Payroll",
+            href: ROUTES.schoolAdmin.payroll,
+            hideWith: "payroll",
+          },
         ],
       },
       {
@@ -540,10 +552,17 @@ function canSee(
     tabs?: NavChild[];
     children?: NavChild[];
     module?: string;
+    hideWith?: string;
   },
   ctx: NavAccessContext,
 ): boolean {
   if (ctx.levels) {
+    if (
+      node.hideWith &&
+      reaches(ctx.levels[node.hideWith] ?? ACCESS.NONE, ACCESS.READ)
+    ) {
+      return false;
+    }
     if (
       node.module &&
       !reaches(ctx.levels[node.module] ?? ACCESS.NONE, ACCESS.READ)

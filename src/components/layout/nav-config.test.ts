@@ -232,6 +232,9 @@ describe("filterNavForAccess — a written role", () => {
         ?.tabs?.map((t) => t.label);
     expect(staffTabs({})).toBeUndefined();
     expect(staffTabs({ payroll: "read" })).toEqual(["Payroll"]);
+    /* With the office's Payroll, My Payroll would be a second link to the
+       same page — both lit at once — so it goes. */
+    expect(tabs({ payroll: "read" })).toEqual(["Profile", "My Attendance"]);
   });
 
   it("keeps a section for one tab, opening on that tab", () => {

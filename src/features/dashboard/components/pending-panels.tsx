@@ -499,8 +499,12 @@ export function PendingPanels({
   const approvesAll = useCan("daily_activity", queueLevel);
   const approvesNotes = useCan("notes", queueLevel);
   const approvesMedia = useCan("media", queueLevel);
-  const showNotes = approvesAll === null || approvesAll || !!approvesNotes;
-  const showMedia = approvesAll === null || approvesAll || !!approvesMedia;
+  /* The queues are Daily activity's: No access there hides them here too. */
+  const seesQueues = useCan("daily_activity", "read");
+  const showNotes =
+    approvesAll === null || (!!seesQueues && (approvesAll || !!approvesNotes));
+  const showMedia =
+    approvesAll === null || (!!seesQueues && (approvesAll || !!approvesMedia));
   const showIncidents = useCan("incidents", "read") ?? true;
   /*
    * Deciding from here is Admin on the Dashboard for a written role, on top of
