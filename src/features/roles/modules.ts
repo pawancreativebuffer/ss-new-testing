@@ -99,9 +99,10 @@ export const ACCESS_MODULES: readonly AccessModule[] = [
     key: "dashboard",
     label: "Dashboard",
     group: "Main",
-    admin: "Approve and reject from the dashboard",
-    /* A page to look at: nothing on it is written, so there is no Write. */
-    levels: [ACCESS.NONE, ACCESS.READ, ACCESS.ADMIN],
+    /* A page to look at: nothing on it is written, so there is no Write or
+       Admin. Approving a note or an upload from it is Admin on Notes, Media
+       or Daily activity - the module the queue belongs to. */
+    levels: [ACCESS.NONE, ACCESS.READ],
   },
 
   {

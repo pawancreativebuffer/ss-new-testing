@@ -507,18 +507,17 @@ export function PendingPanels({
     approvesAll === null || (!!seesQueues && (approvesAll || !!approvesMedia));
   const showIncidents = useCan("incidents", "read") ?? true;
   /*
-   * Deciding from here is Admin on the Dashboard for a written role, on top of
-   * Admin on the queue's own module — which the server asks for regardless.
-   * Read on the Dashboard shows the queue without the two buttons.
+   * Deciding from here is Admin on the queue's own module for a written role -
+   * Daily activity, or Notes / Media - the same level the server asks for.
+   * Anything less shows the queue without the two buttons.
    */
-  const decidesHere = useCan("dashboard", "admin");
+  const decidesAll = useCan("daily_activity", "admin");
+  const decidesNotes = useCan("notes", "admin");
+  const decidesMedia = useCan("media", "admin");
   const decidesOn = (type: "note" | "media"): boolean | null =>
-    decidesHere === null
+    decidesAll === null
       ? null
-      : decidesHere &&
-        Boolean(
-          approvesAll || (type === "media" ? approvesMedia : approvesNotes),
-        );
+      : Boolean(decidesAll || (type === "media" ? decidesMedia : decidesNotes));
 
   if (!showNotes && !showMedia && !showIncidents) return null;
 
