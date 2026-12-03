@@ -82,23 +82,19 @@ export async function getDashboardData(
   /*
    * A written role sees only the queues its modules reach.
    *
-   * The approval queue is the work of deciding, so a type shows to whoever may
-   * approve it — or, for a role narrowed to some children, to whoever may write
-   * it, since they then see only their own. Incidents need reading. Built-in
-   * roles keep their own rules: every flag is true.
+   * Each queue answers to its own module: pending notes to Notes, pending
+   * media to Media, at Read - seeing what waits is reading it, and deciding
+   * is a separate, Admin-level act the buttons ask about. Incidents need
+   * reading. Built-in roles keep their own rules: every flag is true.
    */
   const levels = user?.role === ROLE.CUSTOM ? await levelsFor(user) : undefined;
-  const queueLevel = isTeacher ? ACCESS.WRITE : ACCESS.ADMIN;
-  const approvesAll = levels
-    ? reaches(levels.daily_activity ?? ACCESS.NONE, queueLevel)
-    : true;
   const sees = (module: string, needed: AccessLevel) =>
     !levels || reaches(levels[module] ?? ACCESS.NONE, needed);
   /* The queues are Daily activity's: its "View all" links open its pages, so
      No access there hides them here too, whatever Notes or Media allow. */
   const seesQueues = sees("daily_activity", ACCESS.READ);
-  const showNotes = seesQueues && (approvesAll || sees("notes", queueLevel));
-  const showMedia = seesQueues && (approvesAll || sees("media", queueLevel));
+  const showNotes = seesQueues && sees("notes", ACCESS.READ);
+  const showMedia = seesQueues && sees("media", ACCESS.READ);
   const showIncidents = sees("incidents", ACCESS.READ);
   const showAttendance = sees("student_attendance", ACCESS.READ);
 

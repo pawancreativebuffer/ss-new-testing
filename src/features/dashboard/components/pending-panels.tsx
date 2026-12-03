@@ -244,6 +244,8 @@ function PreviewPanel({
       ? decidesOn(preview.item.type === "media" ? "media" : "note")
       : null;
   const canDecide = canDecideHere ?? OFFICE_ROLES.includes(user?.role as Role);
+  /* Correcting a waiting note is Write on Notes for a written role. */
+  const editsNote = useCan("notes", "write") ?? true;
   /* Rejecting asks for a reason — the server refuses without one, and the
      person who wrote the note is the one who has to read it. */
   const [rejecting, setRejecting] = useState(false);
@@ -420,7 +422,7 @@ function PreviewPanel({
                   edits anyone's, a teacher their own; the edit page and the
                   server hold that line, this only opens the door to it.
                 */}
-                {approval.type === "note" ? (
+                {approval.type === "note" && editsNote ? (
                   <Button
                     variant="outline"
                     render={
@@ -479,7 +481,6 @@ export function PendingPanels({
   incidents,
   pendingNotes,
   pendingMedia,
-  isTeacher = false,
 }: {
   approvals: ApprovalItem[];
   incidents: DashboardIncidentItem[];
@@ -493,31 +494,25 @@ export function PendingPanels({
 
   /*
    * A written role sees only the queues its modules reach — the same rule the
-   * server applies to what it sends. Built-in roles keep every panel.
+   * server applies to what it sends: pending notes with Read on Notes, pending
+   * media with Read on Media. Built-in roles keep every panel.
    */
-  const queueLevel = isTeacher ? "write" : "admin";
-  const approvesAll = useCan("daily_activity", queueLevel);
-  const approvesNotes = useCan("notes", queueLevel);
-  const approvesMedia = useCan("media", queueLevel);
+  const seesNotes = useCan("notes", "read");
+  const seesMedia = useCan("media", "read");
   /* The queues are Daily activity's: No access there hides them here too. */
   const seesQueues = useCan("daily_activity", "read");
-  const showNotes =
-    approvesAll === null || (!!seesQueues && (approvesAll || !!approvesNotes));
-  const showMedia =
-    approvesAll === null || (!!seesQueues && (approvesAll || !!approvesMedia));
+  const showNotes = seesNotes === null || (!!seesQueues && seesNotes);
+  const showMedia = seesMedia === null || (!!seesQueues && seesMedia);
   const showIncidents = useCan("incidents", "read") ?? true;
   /*
-   * Deciding from here is Admin on the queue's own module for a written role -
-   * Daily activity, or Notes / Media - the same level the server asks for.
+   * Deciding from here is Admin on the item's own module for a written role -
+   * Notes for a note, Media for a post - the same level the server asks for.
    * Anything less shows the queue without the two buttons.
    */
-  const decidesAll = useCan("daily_activity", "admin");
   const decidesNotes = useCan("notes", "admin");
   const decidesMedia = useCan("media", "admin");
   const decidesOn = (type: "note" | "media"): boolean | null =>
-    decidesAll === null
-      ? null
-      : Boolean(decidesAll || (type === "media" ? decidesMedia : decidesNotes));
+    type === "media" ? decidesMedia : decidesNotes;
 
   if (!showNotes && !showMedia && !showIncidents) return null;
 

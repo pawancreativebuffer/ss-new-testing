@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 import { formatDate } from "@/lib/format";
 import { formatTimeLabel } from "@/lib/time";
+import { useCan } from "@/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useOnce } from "@/shared/ui";
@@ -44,6 +45,9 @@ export function MedicationLogTable({
     });
 
   const [markGiven] = useOnce(onMark);
+  /* Giving a dose is Write on Medications & physicians for a written role -
+     the level the server asks for. Read only reads the log. */
+  const canGive = useCan("student_health", "write") ?? true;
 
   return (
     <div className="space-y-4">
@@ -94,6 +98,10 @@ export function MedicationLogTable({
                 {given ? (
                   <Badge className="shrink-0 bg-success-soft text-success-foreground">
                     Given
+                  </Badge>
+                ) : !canGive ? (
+                  <Badge variant="secondary" className="shrink-0">
+                    Waiting
                   </Badge>
                 ) : (
                   <Button

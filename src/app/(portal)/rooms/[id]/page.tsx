@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 
+import { OFFICE_ROLES, ROLE, type Role } from "@/config/constants";
 import { ROUTES } from "@/config/routes";
 import { buildMetadata } from "@/lib/metadata";
+import { getCurrentUser } from "@/server/auth/session";
+import { can } from "@/server/rbac/access";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
 import { RoomDetailView } from "@/features/rooms";
@@ -27,6 +30,13 @@ export default async function RoomDetailPage({
 
   const room = await getRoom(roomId);
   if (!room) notFound();
+  /* Editing is Write on Rooms for a written role, the office otherwise -
+     the same line its save draws. Read only looks. */
+  const user = await getCurrentUser();
+  const canEdit =
+    user?.role === ROLE.CUSTOM
+      ? await can(user, "rooms", "write")
+      : OFFICE_ROLES.includes(user?.role as Role);
 
   return (
     <div className="space-y-4">
@@ -37,15 +47,17 @@ export default async function RoomDetailPage({
         }`}
         backHref={ROUTES.schoolAdmin.rooms}
         actions={
-          <Button
-            variant="soft-success"
-            size="icon-sm"
-            title="Edit"
-            aria-label="Edit"
-            render={<Link href={ROUTES.schoolAdmin.roomEdit(room.id)} />}
-          >
-            <Pencil className="size-4" />
-          </Button>
+          canEdit ? (
+            <Button
+              variant="soft-success"
+              size="icon-sm"
+              title="Edit"
+              aria-label="Edit"
+              render={<Link href={ROUTES.schoolAdmin.roomEdit(room.id)} />}
+            >
+              <Pencil className="size-4" />
+            </Button>
+          ) : undefined
         }
       />
       <RoomDetailView room={room} />
